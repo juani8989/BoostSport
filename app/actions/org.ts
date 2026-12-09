@@ -11,6 +11,8 @@ import { athletes } from '@/lib/data'
 import type { AthleteProfile, MerchItem, OrgProfile } from '@/lib/profile-types'
 import type { OfferMeta } from '@/app/actions/match'
 import { getSettingsMap, idFromKey } from '@/lib/user-settings'
+import { yearOf } from '@/lib/event-date'
+import { affinity, profileWords } from '@/lib/affinity'
 
 export type SearchRole = 'deportista' | 'empresa' | 'evento'
 
@@ -158,7 +160,7 @@ function templateContract(event: OrgProfile, brand: BrandCard): ContractDraft {
       'Cupos de inscripción para su equipo',
     ],
     amount: '$ 2.500.000 + canje',
-    duration: event.eventDate ? `Edición ${event.eventDate.slice(0, 4)}` : 'Una edición',
+    duration: yearOf(event.eventDate) ? `Edición ${yearOf(event.eventDate)}` : 'Una edición',
     rationale: `${brand.party.name} llega a su público en ${event.orgName}${reach}, y el evento suma recursos y mejor experiencia para los corredores.`,
   }
 }
@@ -244,6 +246,10 @@ export async function searchPeople(query: string, role: SearchRole): Promise<Can
     const st = settingsBy.get(id)
     return st?.privacy.showInSearch !== false && !st?.blocked.includes(viewer.key) && !mine?.blocked.includes(c.party.key)
   })
+  // Closest fit first (same sport or what they look for); on a tie, real accounts before the samples.
+  const words = profileWords(viewer.profile)
+  const score = (c: Candidate) => affinity(words, `${c.party.subtitle} ${c.summary}`) * 2 + Number(c.party.key.startsWith('user:'))
+  all.sort((a, b) => score(b) - score(a))
   if (!q) return all.slice(0, 30)
   return all.filter((c) => normalize(`${c.party.name} ${c.party.subtitle} ${c.summary}`).includes(q)).slice(0, 30)
 }

@@ -1,12 +1,14 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { BadgeCheck, Plus, X } from 'lucide-react'
 import type { AthleteProfile } from '@/lib/auth-store'
 import { disciplines, needOptions } from '@/lib/roles'
-import { Field, FormError, TextareaField } from '@/components/auth/field'
+import { Field, FormError, TextareaField, focusFirstError, missingMessage } from '@/components/auth/field'
 import { ImageInput } from '@/components/profile/org-profile-form'
 import { cn } from '@/lib/utils'
+
+const labels: Record<string, string> = { age: 'Edad', discipline: 'Disciplina', goals: 'Objetivos', achievements: 'Logros', needs: 'Qué necesitás' }
 
 export function AthleteProfileForm({
   initial,
@@ -30,6 +32,7 @@ export function AthleteProfileForm({
 }) {
   const [p, setP] = useState(initial)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const formRef = useRef<HTMLFormElement>(null)
 
   const set = <K extends keyof AthleteProfile>(key: K, value: AthleteProfile[K]) => setP((prev) => ({ ...prev, [key]: value }))
   const text = (key: 'age' | 'goals' | 'achievements' | 'studies' | 'recognitions' | 'discipline' | 'needsDetail') =>
@@ -45,12 +48,12 @@ export function AthleteProfileForm({
     if (!p.achievements.trim()) next.achievements = 'Sumá al menos un logro.'
     if (p.needs.length === 0) next.needs = 'Elegí al menos una necesidad.'
     setErrors(next)
-    if (Object.keys(next).length) return
+    if (Object.keys(next).length) return focusFirstError(formRef.current)
     onSubmit({ ...p, timeline: p.timeline.filter((t) => t.year.trim() || t.text.trim()) })
   }
 
   return (
-    <form id={formId} onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+    <form ref={formRef} id={formId} onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
       {p.famous ? (
         <div className="flex gap-4 rounded-xl border border-olympic-blue bg-olympic-blue/15 p-4">
           {p.photo ? (
@@ -168,7 +171,7 @@ export function AthleteProfileForm({
             )
           })}
         </div>
-        {errors.needs ? <p className="text-sm text-olympic-red">{errors.needs}</p> : null}
+        {errors.needs ? <p data-error tabIndex={-1} className="text-sm text-olympic-red outline-none">{errors.needs}</p> : null}
         <TextareaField label="Detalle" placeholder="Ej: USD 1.200 para viajar al Sudamericano de Lima" value={p.needsDetail} onChange={text('needsDetail')} />
       </fieldset>
 
@@ -178,7 +181,7 @@ export function AthleteProfileForm({
         ))}
       </datalist>
 
-      <FormError message={error} />
+      <FormError message={error ?? missingMessage(Object.keys(errors).map((k) => labels[k] ?? k))} />
       {hideSubmit ? null : (
         <button type="submit" disabled={pending} className="rounded-full bg-olympic-blue px-5 py-3 font-bold text-olympic-white disabled:opacity-60">
           {pending ? pendingLabel : submitLabel}

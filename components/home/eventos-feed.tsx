@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import useSWR from 'swr'
 import { CalendarDays, Check, ClipboardList, Info, MapPin, Megaphone, Star, Users } from 'lucide-react'
-import { events, seedAthleteKey, type SportEvent } from '@/lib/catalog'
+import { seedAthleteKey, upcomingEvents, type SportEvent } from '@/lib/catalog'
 import { athletes } from '@/lib/data'
 import { getEventsState, toggleReaction } from '@/app/actions/social'
 import { useNav } from '@/components/app/nav'
@@ -37,7 +37,7 @@ export function EventosFeed() {
       {real.map((org, i) => (
         <RealOrgSlide key={org.key} org={org} eager={i === 0} />
       ))}
-      {events.map((event, index) => {
+      {upcomingEvents().map((event, index) => {
         const s = state?.[event.id]
         return (
           <article key={event.id} className="relative h-full w-full shrink-0 snap-start snap-always overflow-hidden">

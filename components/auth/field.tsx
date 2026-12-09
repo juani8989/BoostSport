@@ -92,3 +92,19 @@ export function validateCredentials(email: string, password: string, confirm?: s
   if (confirm !== undefined && confirm !== password) errors.confirm = 'Las contraseñas no coinciden.'
   return errors
 }
+
+/** After a failed submit, bring the first field with an error into view and focus it. */
+export function focusFirstError(root: HTMLElement | null) {
+  requestAnimationFrame(() => {
+    const el = root?.querySelector<HTMLElement>('[aria-invalid="true"], [data-error]')
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    el?.focus({ preventScroll: true })
+  })
+}
+
+/** "Falta completar Edad, Objetivos y Logros." */
+export function missingMessage(labels: string[]) {
+  if (!labels.length) return null
+  const list = labels.length === 1 ? labels[0] : `${labels.slice(0, -1).join(', ')} y ${labels.at(-1)}`
+  return `Falta completar ${list}.`
+}

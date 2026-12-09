@@ -17,20 +17,8 @@ import { load } from '@/lib/load'
 import { thumbOf } from '@/lib/image-variants'
 import { ChallengesSection, ShopSection, SponsoredSheet } from '@/components/profile/sponsor-tools'
 import { FollowSheet } from '@/components/profile/follow-sheet'
+import { longDate, shortDate } from '@/lib/event-date'
 
-const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
-
-/** "2027-03-15" → "15 de marzo de 2027"; anything else is shown as written. */
-function longDate(value: string) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim())
-  return m ? `${Number(m[3])} de ${MONTHS[Number(m[2]) - 1]} de ${m[1]}` : value
-}
-
-/** Short form for the stats row: "15 mar". Falls back to the text as written. */
-function shortDate(value: string) {
-  const m = /^(\d{1,2}) de ([a-záéíóú]+)/i.exec(longDate(value))
-  return m ? `${m[1]} ${m[2].slice(0, 3).toLowerCase()}` : value
-}
 
 export function OrgProfileView({ viewer }: { viewer: Viewer }) {
   const nav = useNav()

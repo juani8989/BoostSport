@@ -11,7 +11,19 @@ import { AthleteSignup } from '@/components/auth/athlete-signup'
 import { CheckEmail } from '@/components/auth/check-email'
 import { cn } from '@/lib/utils'
 
-function SignInForm({ role }: { role: Role }) {
+type Entry = Role | 'admin'
+
+const adminConfig = {
+  label: 'Admin',
+  tagline: 'Acceso del equipo de BoostSport',
+  bg: 'bg-olympic-red',
+  text: 'text-olympic-white',
+  button: 'bg-olympic-red text-olympic-white',
+}
+
+const configOf = (entry: Entry) => (entry === 'admin' ? adminConfig : roleConfig[entry])
+
+function SignInForm({ role }: { role: Entry }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -46,7 +58,7 @@ function SignInForm({ role }: { role: Role }) {
   }
 
   if (verification) {
-    return <CheckEmail pending={verification} accent={roleConfig[role].button} onBack={() => setVerification(null)} />
+    return <CheckEmail pending={verification} accent={configOf(role).button} onBack={() => setVerification(null)} />
   }
 
   return (
@@ -54,16 +66,16 @@ function SignInForm({ role }: { role: Role }) {
       <Field label="Email" type="email" autoComplete="email" value={email} onChange={edit('email', setEmail)} error={errors.email} />
       <Field label="Contraseña" type="password" autoComplete="current-password" value={password} onChange={edit('password', setPassword)} error={errors.password} />
       <FormError message={formError} />
-      <button type="submit" disabled={pending} className={cn('rounded-full px-5 py-3 font-bold transition-opacity disabled:opacity-60', roleConfig[role].button)}>
+      <button type="submit" disabled={pending} className={cn('rounded-full px-5 py-3 font-bold transition-opacity disabled:opacity-60', configOf(role).button)}>
         {pending ? 'Ingresando…' : 'Ingresar'}
       </button>
     </form>
   )
 }
 
-export function AuthPanel({ role, onClose }: { role: Role; onClose: () => void }) {
+export function AuthPanel({ role, onClose }: { role: Entry; onClose: () => void }) {
   const [view, setView] = useState<'sign-in' | 'sign-up'>('sign-in')
-  const config = roleConfig[role]
+  const config = configOf(role)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -93,7 +105,7 @@ export function AuthPanel({ role, onClose }: { role: Role; onClose: () => void }
             </h2>
           </div>
 
-          <div role="tablist" aria-label="Modo de acceso" className="flex rounded-full border border-olympic-white/15 p-1 text-sm font-semibold">
+          {role === 'admin' ? null : <div role="tablist" aria-label="Modo de acceso" className="flex rounded-full border border-olympic-white/15 p-1 text-sm font-semibold">
             {(['sign-in', 'sign-up'] as const).map((v) => (
               <button
                 key={v}
@@ -106,9 +118,11 @@ export function AuthPanel({ role, onClose }: { role: Role; onClose: () => void }
                 {v === 'sign-in' ? 'Ya tengo usuario' : 'Soy nuevo'}
               </button>
             ))}
-          </div>
+          </div>}
 
-          {view === 'sign-in' ? (
+          {role === 'admin' ? (
+            <SignInForm role={role} />
+          ) : view === 'sign-in' ? (
             <>
               <SignInForm role={role} />
               <p className="text-center text-sm text-olympic-white/60">
@@ -117,14 +131,6 @@ export function AuthPanel({ role, onClose }: { role: Role; onClose: () => void }
                   Crealo acá
                 </button>
               </p>
-              {/* TODO: provisional, remove before launch. Exposes the admin login publicly. */}
-              {role === 'evento' ? (
-                <p className="mt-[40vh] rounded-lg border border-dashed border-olympic-white/20 p-4 font-mono text-sm text-olympic-white/70">
-                  ADMIN: admin@boostsport.com
-                  <br />
-                  contra: admin123
-                </p>
-              ) : null}
             </>
           ) : role === 'deportista' ? (
             <AthleteSignup />

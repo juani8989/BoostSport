@@ -40,10 +40,10 @@ export function CheckEmail({ pending, accent = 'bg-olympic-blue text-olympic-whi
         <MailCheck className="size-8" />
       </span>
       <div className="flex flex-col gap-2">
-        <h3 className="font-display text-2xl font-semibold">Revisá tu mail</h3>
+        <h3 className="font-display text-2xl font-semibold">Último paso: confirmá tu mail</h3>
         <p className="text-sm leading-relaxed text-olympic-white/70">
-          Te mandamos un link a <strong className="text-olympic-white">{current.email}</strong> para confirmar que es tuyo. Tocá{' '}
-          <strong className="text-olympic-white">Confirmar mi cuenta</strong> en el mail y vas a entrar directo a la app.
+          Para entrar a la app primero tenés que confirmar tu mail. Te mandamos un link a{' '}
+          <strong className="text-olympic-white">{current.email}</strong>: abrilo, tocá <strong className="text-olympic-white">Confirmar mi cuenta</strong> y entrás directo.
         </p>
         <p className="text-xs text-olympic-white/50">El link vence en 24 horas. Si no lo ves, buscalo en spam o promociones.</p>
       </div>

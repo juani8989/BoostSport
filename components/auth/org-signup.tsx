@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { AuthError, registerAccount, type PendingVerification, type Role } from '@/lib/auth-store'
 import { countries, roleConfig } from '@/lib/roles'
-import { Field, FormError, TextareaField, validateCredentials } from '@/components/auth/field'
+import { Field, FormError, TextareaField, focusFirstError, validateCredentials } from '@/components/auth/field'
 import { CheckEmail } from '@/components/auth/check-email'
 import { cn } from '@/lib/utils'
 
@@ -43,7 +43,7 @@ export function OrgSignup({ role }: { role: Exclude<Role, 'deportista'> }) {
     if (form.website && !/^https?:\/\/\S+\.\S+/.test(form.website)) next.website = 'Debe empezar con https://'
     setErrors(next)
     setFormError(null)
-    if (Object.keys(next).length) return
+    if (Object.keys(next).length) return focusFirstError(e.currentTarget as HTMLElement)
 
     setPending(true)
     try {

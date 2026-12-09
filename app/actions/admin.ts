@@ -4,7 +4,7 @@ import { and, count, desc, eq, gt, gte, inArray, like, max, ne, or, sql } from '
 import { postImageSrc } from '@/lib/media'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { account, comments, follows, matches, messages, posts, profiles, reactions, reports, session, swipes, user } from '@/lib/db/schema'
+import { account, comments, follows, identityReviews, matches, messages, posts, profiles, reactions, reports, session, swipes, user } from '@/lib/db/schema'
 import { ADMIN_ROLE, requireAdmin } from '@/lib/admin'
 import { convertProfile, emptyProfile, profileDisplayName, profileImage } from '@/lib/admin-profiles'
 import { ROLES, type AthleteProfile, type OrgProfile, type Role } from '@/lib/profile-types'
@@ -310,13 +310,21 @@ export async function adminUpdateAccount(id: string, input: { name: string; emai
 }
 
 export async function adminUpdateProfile(id: string, profile: AthleteProfile | OrgProfile): Promise<Result> {
-  await requireAdmin()
+  const admin = await requireAdmin()
   const [row] = await db.select({ role: profiles.role }).from(profiles).where(eq(profiles.userId, id)).limit(1)
   const role = (row?.role ?? profile?.kind) as Role
   const error = validProfile(role, profile)
   if (error) return { ok: false, error }
   if (row) await db.update(profiles).set({ data: profile, updatedAt: new Date() }).where(eq(profiles.userId, id))
   else await db.insert(profiles).values({ userId: id, role, data: profile })
+  // Ticking "Identidad verificada" here approves a pending check too, so it doesn't stay open
+  // forever with the selfie and the ID photo kept.
+  if (profile.kind === 'deportista' && profile.identityVerified) {
+    await db
+      .update(identityReviews)
+      .set({ status: 'aprobada', note: 'Aprobada desde el perfil.', selfie: null, document: null, reviewedAt: new Date(), reviewedBy: admin.id })
+      .where(and(eq(identityReviews.userId, id), eq(identityReviews.status, 'pendiente')))
+  }
   return { ok: true }
 }
 

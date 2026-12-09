@@ -18,7 +18,9 @@ function askHidden(question) {
     stdin.setRawMode(true)
     stdin.resume()
     stdin.setEncoding('utf8')
-    const onData = (ch) => {
+    // A paste arrives as one chunk (often with its Enter at the end), so go key by key.
+    const onData = (chunk) => [...chunk].forEach(onKey)
+    const onKey = (ch) => {
       if (ch === '\r' || ch === '\n') {
         stdin.setRawMode(false)
         stdin.pause()

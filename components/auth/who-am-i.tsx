@@ -6,7 +6,7 @@ import { ArrowRight, Eye } from 'lucide-react'
 import { enterAsGuest, type Role } from '@/lib/auth-store'
 import { landingPhotos as panelImages, photoOfTheDay } from '@/lib/landing-photos'
 import { roleConfig } from '@/lib/roles'
-import { BrandLine } from '@/components/brand-logo'
+import { BrandLine, BrandMark } from '@/components/brand-logo'
 import { cn } from '@/lib/utils'
 
 function OlympicRings({ className }: { className?: string }) {
@@ -118,7 +118,7 @@ function RolePanel({
 }
 
 export function WhoAmI() {
-  const [selected, setSelected] = useState<Role | null>(null)
+  const [selected, setSelected] = useState<Role | 'admin' | null>(null)
   const [hovered, setHovered] = useState<Role | null>(null)
   const [photoIndex, setPhotoIndex] = useState<Record<Role, number>>({ deportista: 0, empresa: 0, evento: 0 })
   // Start from today's photo (it changes every day at 06:00 in Argentina). Set after mounting
@@ -179,6 +179,18 @@ export function WhoAmI() {
           className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
           <Eye className="size-4" /> Entrar como invitado
+        </button>
+        <button
+          type="button"
+          onClick={() => setSelected('admin')}
+          onMouseEnter={loadAuthPanel}
+          aria-label="Acceso admin"
+          title="Acceso admin"
+          className="group absolute right-4 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full p-px outline-none transition-transform duration-300 hover:scale-110 focus-visible:scale-110 max-sm:static max-sm:translate-y-0 [background:conic-gradient(from_0deg,var(--color-olympic-blue),var(--color-olympic-yellow),var(--color-olympic-silver),var(--color-olympic-green),var(--color-olympic-red),var(--color-olympic-blue))]"
+        >
+          <span className="grid size-full place-items-center rounded-full bg-olympic-black/90 transition-colors group-hover:bg-olympic-black/70">
+            <BrandMark className="size-5 opacity-80 transition-[opacity,transform] duration-500 group-hover:rotate-[120deg] group-hover:opacity-100" />
+          </span>
         </button>
       </footer>
 

@@ -67,16 +67,15 @@ export async function resendVerificationEmail(email: string): Promise<PendingVer
   return { email: result.email, devLink: result.devLink }
 }
 
-export async function signIn(role: Role, email: string, password: string) {
+export async function signIn(role: Role | 'admin', email: string, password: string) {
   const clean = email.trim().toLowerCase()
   const { error } = await authClient.signIn.email({ email: clean, password })
   if (error?.code === 'EMAIL_NOT_VERIFIED') throw new EmailNotVerifiedError(clean)
   if (error) throw new AuthError('Email o contraseña incorrectos.')
 
   const actualRole = await getMyRole()
-  // Administrators sign in through the Institución entry.
-  const isAdminEntry = role === 'evento' && actualRole === 'admin'
-  if (actualRole !== role && !isAdminEntry) {
+  // Administrators sign in only through their own entry on the landing screen.
+  if (actualRole !== role) {
     await authClient.signOut()
     throw new AuthError(
       actualRole

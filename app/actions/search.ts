@@ -4,11 +4,12 @@ import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { profiles, user } from '@/lib/db/schema'
 import { getViewer, partyFromProfile, userKey, type Party } from '@/lib/viewer'
-import { companies, events, seedAthleteKey } from '@/lib/catalog'
+import { companies, seedAthleteKey, upcomingEvents } from '@/lib/catalog'
 import { athletes, vitrinaPosts } from '@/lib/data'
 import type { AthleteProfile, OrgProfile, PressKind } from '@/lib/profile-types'
 import { getSettingsMap, idFromKey } from '@/lib/user-settings'
 import { getCompanerosFeed } from '@/app/actions/social'
+import { affinity, profileWords } from '@/lib/affinity'
 
 export type SearchPerson = Party & { openable: boolean; about?: string }
 export type SearchPost = { id: string; ownerKey: string; author: string; text: string; image: string | null; label: string }
@@ -103,7 +104,7 @@ export async function searchEverything(rawQuery: string): Promise<SearchResults>
     if (matches(text, a.name, a.sport)) posts.push({ id: v.id, ownerKey: seedAthleteKey(a.id), author: a.name, text, image: v.image, label })
   }
 
-  const foundEvents: SearchEvent[] = events
+  const foundEvents: SearchEvent[] = upcomingEvents()
     .filter((e) => matches(e.name, e.kind, e.place, e.date, e.about, e.sponsors.join(' '), e.figures.join(' ')))
     .map((e) => ({ id: e.id, name: e.name, kind: e.kind, date: e.date, place: e.place, image: e.image }))
 
@@ -157,7 +158,10 @@ export async function getSearchExplore(): Promise<SearchExplore> {
   }
   // Athletes still looking for a sponsor go first for brands.
   const seeking = new Set(Object.values(athletes).filter((a) => a.seekingSponsor).map((a) => seedAthleteKey(a.id)))
-  if (wantsAthletes) suggested.sort((a, b) => Number(seeking.has(b.key)) - Number(seeking.has(a.key)))
+  // Closest fit to the viewer's sport or search first; among equals, who still looks for a sponsor.
+  const words = profileWords(viewer?.profile)
+  const score = (p: SearchPerson) => affinity(words, `${p.subtitle} ${p.about ?? ''}`) * 2 + Number(wantsAthletes && seeking.has(p.key))
+  suggested.sort((a, b) => score(b) - score(a))
 
   const popular = [...feed]
     .sort((a, b) => b.likes + b.apoyos * 3 - (a.likes + a.apoyos * 3))
@@ -165,7 +169,7 @@ export async function getSearchExplore(): Promise<SearchExplore> {
     .map((p) => ({ id: p.id, ownerKey: p.author.key, author: p.author.name, text: p.body, image: p.image, label: 'Compañeros', likes: p.likes, apoyos: p.apoyos }))
 
   const sports = [...new Set(Object.values(athletes).map((a) => a.sport.split(' · ')[0]))]
-  const torneos = events.filter((e) => e.kind === 'Torneo' || e.registrationOpen).map((e) => e.name)
+  const torneos = upcomingEvents().filter((e) => e.kind === 'Torneo' || e.registrationOpen).map((e) => e.name)
   const recommended = [...new Set([...torneos.slice(0, 3), ...sports.slice(0, 5)])].slice(0, 8)
 
   const grid = [...feed]

@@ -74,8 +74,11 @@ export function SelfieCapture({ onCapture }: { onCapture: (dataUrl: string) => v
           <video ref={videoRef} autoPlay playsInline muted className="size-full -scale-x-100 object-cover" />
         )}
         {!preview && cameraState !== 'live' ? (
-          <p className="absolute inset-0 flex items-center justify-center p-8 text-center text-sm text-olympic-white/70">
-            {cameraState === 'starting' ? 'Activando cámara…' : 'No pudimos usar la cámara. Subí una selfie desde tu dispositivo.'}
+          <p className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-8 text-center text-sm text-olympic-white/70">
+            <Camera className="size-6 text-olympic-blue" />
+            {cameraState === 'starting'
+              ? 'Si tu navegador te pregunta, tocá «Permitir» para usar la cámara.'
+              : 'No tenemos permiso para usar la cámara. Activalo en la configuración del navegador o subí una foto abajo.'}
           </p>
         ) : null}
       </div>
@@ -86,7 +89,7 @@ export function SelfieCapture({ onCapture }: { onCapture: (dataUrl: string) => v
             <RotateCcw className="size-4" /> Repetir
           </button>
           <button type="button" onClick={() => onCapture(preview)} className="flex-1 rounded-full bg-olympic-blue px-4 py-3 font-bold text-olympic-white">
-            Verificar identidad
+            Usar esta foto
           </button>
         </div>
       ) : (
@@ -96,7 +99,13 @@ export function SelfieCapture({ onCapture }: { onCapture: (dataUrl: string) => v
               <Camera className="size-4" /> Tomar selfie
             </button>
           ) : null}
-          <label className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-olympic-white/30 px-4 py-3 font-semibold">
+          <label
+            className={
+              cameraState === 'live'
+                ? 'inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-olympic-white/30 px-4 py-3 font-semibold'
+                : 'inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-olympic-blue px-4 py-3 font-bold text-olympic-white'
+            }
+          >
             <Upload className="size-4" /> Subir foto
             <input type="file" accept="image/*" capture="user" onChange={handleFile} className="sr-only" />
           </label>

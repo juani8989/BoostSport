@@ -273,7 +273,7 @@ export function AthleteProfileView({ profileKey, initialPost }: { profileKey: st
                     className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-olympic-green text-sm font-bold text-olympic-white transition-colors hover:bg-olympic-green/90"
                   >
                     {data.matchId ? <MessageCircle className="size-4" /> : <Heart className="size-4" />}
-                    {data.matchId ? 'Mensaje' : 'Match'}
+                    {data.matchId ? 'Mensaje' : nav.role === 'evento' ? 'Invitar' : 'Match'}
                   </button>
                 ) : null}
               </>
