@@ -20,7 +20,7 @@ type Decision = 'like' | 'pass'
 
 const clamp = (v: number) => Math.max(-1, Math.min(1, v))
 
-/** From this fit on, a card shows the "Busca tu deporte" / "Encaja con tu marca" badge. */
+/** From this fit on, a card shows the "Busca tu deporte" / "Encaja con tu marca (o evento)" badge. */
 const FIT_BADGE = 70
 
 export function MatchDeck() {
@@ -313,6 +313,7 @@ type CardProps = {
 
 const Card = memo(
   forwardRef<HTMLDivElement, CardProps>(function Card({ card, className, style, expanded, behind, onOpenProfile, onToggleDetails, ...rest }, ref) {
+  const nav = useNav()
   const offers = card.company
     ? { title: 'Te ofrece', items: card.company.benefits }
     : card.athlete
@@ -370,7 +371,7 @@ const Card = memo(
       <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-5">
         <div className="flex flex-wrap items-center gap-2">
           {/* No percentage: the fit only orders the deck and earns a badge; each side decides. */}
-          {card.affinity >= FIT_BADGE ? <span className="rounded-full bg-olympic-yellow px-2.5 py-1 text-xs font-bold text-olympic-black">{card.athlete ? 'Encaja con tu marca' : 'Busca tu deporte'}</span> : null}
+          {card.affinity >= FIT_BADGE ? <span className="rounded-full bg-olympic-yellow px-2.5 py-1 text-xs font-bold text-olympic-black">{card.athlete ? (nav.role === 'evento' ? 'Encaja con tu evento' : 'Encaja con tu marca') : 'Busca tu deporte'}</span> : null}
           {card.appliedToYou ? <span className="rounded-full bg-olympic-green px-2.5 py-1 text-xs font-bold text-olympic-white">Te eligió</span> : null}
           {card.athlete?.followers ? <span className="rounded-full bg-background/70 px-2.5 py-1 text-xs font-semibold">{card.athlete.followers} seguidores</span> : null}
         </div>

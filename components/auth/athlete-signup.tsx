@@ -183,11 +183,11 @@ export function AthleteSignup() {
   if (verification) {
     return (
       <div className="flex flex-col gap-4">
+        <CheckEmail pending={verification} onBack={() => setVerification(null)} />
         <p className="flex gap-3 rounded-xl border border-olympic-blue/50 bg-olympic-blue/10 p-4 text-sm leading-relaxed">
           <ShieldCheck className="size-5 shrink-0 text-olympic-blue" />
-          Recibimos tu verificación. Ya podés usar la app; el tilde azul aparece cuando el equipo de BoostSport revise tu identidad{document ? ' (con tu DNI suele ser en el día)' : ''}.
+          Recibimos tu selfie. Cuando el equipo de BoostSport revise tu identidad, te aparece el tilde azul en el perfil{document ? ' (con tu DNI suele ser en el día)' : ''}.
         </p>
-        <CheckEmail pending={verification} onBack={() => setVerification(null)} />
       </div>
     )
   }
@@ -353,10 +353,10 @@ export function AthleteSignup() {
           </section>
 
           <FormError message={error} />
-          <button type="button" onClick={create} disabled={!selfie || pending} className="inline-flex items-center justify-center gap-2 rounded-full bg-olympic-blue px-5 py-3 font-bold text-olympic-white disabled:opacity-50">
+          {selfie ? <button type="button" onClick={create} disabled={pending} className="inline-flex items-center justify-center gap-2 rounded-full bg-olympic-blue px-5 py-3 font-bold text-olympic-white disabled:opacity-50">
             {pending ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
-            {pending ? 'Creando tu cuenta…' : selfie ? 'Crear mi cuenta y enviar a revisión' : 'Sacate la selfie para seguir'}
-          </button>
+            {pending ? 'Creando tu cuenta…' : 'Crear mi cuenta'}
+          </button> : null}
           <button type="button" onClick={() => setStep('cuenta')} className="inline-flex w-fit items-center gap-2 text-sm font-semibold text-olympic-white/70">
             <ArrowLeft className="size-4" /> Volver
           </button>

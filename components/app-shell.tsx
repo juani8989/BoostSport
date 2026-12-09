@@ -10,6 +10,7 @@ import { NavContext, type MainTab, type Nav } from '@/components/app/nav'
 import { Sheet } from '@/components/app/kit'
 import { usePrefetchTabs } from '@/components/app/prefetch'
 import { HomeFeed } from '@/components/home/home-feed'
+import { FirstSteps } from '@/components/home/first-steps'
 import { MatchDeck } from '@/components/match/match-deck'
 import { Messages } from '@/components/messages/messages'
 import { AthleteProfileView } from '@/components/profile/athlete-profile'
@@ -52,6 +53,9 @@ function profileSubtitle(viewer: Viewer) {
   if (profile?.kind === 'deportista') return [profile.discipline, profile.country].filter(Boolean).join(' · ')
   return viewer.role === 'empresa' ? 'Sponsor' : viewer.role === 'evento' ? 'Institución' : 'Invitado'
 }
+
+/** "Primeros pasos" is for people who just arrived: accounts from the last two weeks. */
+const isNewAccount = (createdAt: string) => Date.now() - new Date(createdAt).getTime() < 14 * 24 * 60 * 60 * 1000
 
 function profilePhoto(viewer: Viewer) {
   const profile = viewer.account?.profile
@@ -103,6 +107,9 @@ export function AppShell({ viewer }: { viewer: Viewer }) {
     setTutorialOpen(false)
     if (!prefs.tutorialSeen) updatePrefs({ tutorialSeen: true })
   }
+  useEffect(() => {
+    if (tab === 'match' && prefsReady && !prefs.triedMatch) updatePrefs({ triedMatch: true })
+  }, [tab, prefsReady, prefs.triedMatch, updatePrefs])
   const { items: notifications, unread: unreadCount, paused, markRead } = useNotifications(!isGuest)
   const markAllRead = markRead
   // A short banner when something new arrives while the app is open (not for what was already there).
@@ -248,8 +255,11 @@ export function AppShell({ viewer }: { viewer: Viewer }) {
             </div>
           </header>
 
-          <div className="h-full">
+          <div className="relative h-full">
             {tab === 'inicio' ? <HomeFeed /> : null}
+            {tab === 'inicio' && viewer.account && isNewAccount(viewer.account.createdAt) && prefsReady && !prefs.firstStepsHidden && !tutorialOpen ? (
+              <FirstSteps account={viewer.account} triedMatch={prefs.triedMatch} onGo={goTo} onHide={() => updatePrefs({ firstStepsHidden: true })} />
+            ) : null}
             {tab === 'buscar' ? <SearchPanel /> : null}
             {tab === 'match' && !isGuest ? <MatchDeck /> : null}
             {tab === 'mensajes' && !isGuest ? <Messages chatId={chatId} onOpen={setChatId} onClose={() => setChatId(null)} /> : null}
@@ -313,7 +323,7 @@ export function AppShell({ viewer }: { viewer: Viewer }) {
           {showSettings ? <SettingsPanel initialPage={showSettings === true ? undefined : showSettings} onClose={() => setShowSettings(false)} /> : null}
           <ApplyPreferences enabled={!isGuest} />
           {tutorialOpen && !isGuest ? (
-            <Tutorial role={viewer.role as 'deportista' | 'empresa' | 'evento'} name={viewer.name} onDone={closeTutorial} onOpenSettings={() => openSettingsPanel()} />
+            <Tutorial role={viewer.role as 'deportista' | 'empresa' | 'evento'} name={viewer.name} onDone={closeTutorial} />
           ) : null}
           {askAccount ? (
             <Sheet title="Creá tu cuenta" onClose={() => setAskAccount(false)}>

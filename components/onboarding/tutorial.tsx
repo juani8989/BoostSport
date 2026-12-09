@@ -1,341 +1,377 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import {
-  ArrowLeft,
-  ArrowRight,
-  Bell,
-  Bookmark,
-  Folder,
-  Handshake,
-  HandHeart,
-  Heart,
-  Link2,
-  MessageCircle,
-  Moon,
-  Newspaper,
-  Plus,
-  Send,
-  Settings2,
-  Share2,
-  ShieldCheck,
-  Type,
-  UserRound,
-  X,
-} from 'lucide-react'
+import { AnimatePresence, MotionConfig, animate, motion, useMotionValue, useTransform } from 'motion/react'
+import { ArrowLeft, ArrowRight, Bell, Bookmark, Check, ChevronsUp, Hand, HandHeart, Heart, Menu, MessageCircle, Share2, UserRound, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useCheer } from '@/components/app/cheer'
 import { cn } from '@/lib/utils'
 
 type Role = 'deportista' | 'empresa' | 'evento'
 
-type Step = {
-  id: string
-  title: string
-  body: React.ReactNode
-  demo: React.ReactNode
-  tip?: string
-}
+const OLYMPIC = { blue: '#0081c8', yellow: '#fcb131', grey: '#c8c8c8', green: '#00a651', red: '#ee334e' }
+const photos = [
+  `linear-gradient(160deg, ${OLYMPIC.blue} 0%, ${OLYMPIC.green} 45%, ${OLYMPIC.yellow} 80%, ${OLYMPIC.red} 100%)`,
+  `linear-gradient(200deg, ${OLYMPIC.red} 0%, ${OLYMPIC.yellow} 100%)`,
+  `linear-gradient(140deg, ${OLYMPIC.green} 0%, ${OLYMPIC.blue} 100%)`,
+]
+const pop = { type: 'spring', stiffness: 420, damping: 22 } as const
 
-/** A little phone frame where each gesture is shown in a loop. */
-function Phone({ children, className }: { children: React.ReactNode; className?: string }) {
+/** "Boceto de luz": the Olympic rings draw themselves in glowing strokes, then the name pops in. */
+function LightRings() {
+  const rings = [
+    { c: OLYMPIC.blue, x: 30, y: 30 },
+    { c: OLYMPIC.grey, x: 80, y: 30 },
+    { c: OLYMPIC.red, x: 130, y: 30 },
+    { c: OLYMPIC.yellow, x: 55, y: 55 },
+    { c: OLYMPIC.green, x: 105, y: 55 },
+  ]
   return (
-    <div className={cn('relative h-56 w-36 overflow-hidden rounded-[1.6rem] border-4 border-foreground/80 bg-secondary shadow-2xl', className)}>
-      <span aria-hidden className="absolute left-1/2 top-1.5 z-20 h-1.5 w-10 -translate-x-1/2 rounded-full bg-foreground/60" />
-      {children}
-    </div>
-  )
-}
-
-const photo = 'linear-gradient(160deg, #0081c8 0%, #00a651 45%, #fcb131 80%, #ee334e 100%)'
-
-function Finger({ className, children }: { className?: string; children?: React.ReactNode }) {
-  return (
-    <span aria-hidden className={cn('absolute size-9 rounded-full border-2 border-white bg-white/50 shadow-lg', className)}>
-      {children}
-    </span>
-  )
-}
-
-const demos = {
-  welcome: (
-    <div className="flex flex-col items-center gap-3">
-      <div className="flex gap-2">
-        {['#0081c8', '#fcb131', '#c8c8c8', '#00a651', '#ee334e'].map((c, i) => (
-          <span key={c} className="animate-tut-float size-7 rounded-full border-4" style={{ borderColor: c, animationDelay: `${i * 120}ms` }} />
+    <div className="flex flex-col items-center gap-4">
+      <svg viewBox="0 0 160 85" className="w-60 overflow-visible" aria-hidden>
+        {rings.map((r, i) => (
+          <motion.circle
+            key={r.c}
+            cx={r.x}
+            cy={r.y}
+            r={22}
+            fill="none"
+            stroke={r.c}
+            strokeWidth={5}
+            strokeLinecap="round"
+            style={{ filter: `drop-shadow(0 0 6px ${r.c})` }}
+            initial={{ pathLength: 0, opacity: 0 }}
+            animate={{ pathLength: 1, opacity: 1 }}
+            transition={{ delay: 0.15 + i * 0.22, duration: 0.7, ease: 'easeInOut' }}
+          />
         ))}
-      </div>
-      <span className="font-display text-4xl font-black italic">BoostSport</span>
+      </svg>
+      <motion.span
+        className="font-display text-4xl font-black italic"
+        initial={{ opacity: 0, y: 12, scale: 0.9 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ ...pop, delay: 1.4 }}
+      >
+        BoostSport
+      </motion.span>
     </div>
-  ),
-  feed: (
-    <Phone>
-      <div className="animate-tut-scroll absolute inset-x-0 top-0 h-[200%]">
-        {[photo, 'linear-gradient(160deg,#ee334e,#fcb131)'].map((bg, i) => (
-          <div key={i} className="relative h-1/2 p-3" style={{ background: bg }}>
-            <span className="absolute bottom-10 left-3 h-2 w-16 rounded bg-white/80" />
-            <span className="absolute bottom-6 left-3 h-2 w-10 rounded bg-white/60" />
-            <span className="absolute bottom-6 right-2 flex flex-col gap-1.5">
-              {[0, 1, 2].map((k) => (
-                <span key={k} className="size-4 rounded-full bg-white/70" />
+  )
+}
+
+/** Practice the three feed gestures on a real card: swipe up, double tap, double tap and hold. */
+function GesturePractice() {
+  const [done, setDone] = useState({ swipe: false, like: false, support: false })
+  const [slide, setSlide] = useState(0)
+  const [hearts, setHearts] = useState<{ id: number; x: number; y: number }[]>([])
+  const [cheer, fireCheer] = useCheer()
+  const press = useRef<{ y: number; t: number; second: boolean; hold?: ReturnType<typeof setTimeout>; held?: boolean } | null>(null)
+  const lastTap = useRef(0)
+
+  useEffect(() => () => clearTimeout(press.current?.hold), [])
+
+  function down(e: React.PointerEvent) {
+    const second = Date.now() - lastTap.current < 320
+    const state: NonNullable<typeof press.current> = { y: e.clientY, t: Date.now(), second }
+    // The second tap of a double tap, kept pressed, is a "support" (like in the feed).
+    if (second)
+      state.hold = setTimeout(() => {
+        state.held = true
+        fireCheer()
+        setDone((d) => ({ ...d, support: true }))
+      }, 450)
+    press.current = state
+  }
+
+  function up(e: React.PointerEvent) {
+    const p = press.current
+    press.current = null
+    if (!p) return
+    clearTimeout(p.hold)
+    if (p.held) return
+    if (p.y - e.clientY > 40) {
+      setSlide((s) => (s + 1) % photos.length)
+      setDone((d) => ({ ...d, swipe: true }))
+      return
+    }
+    if (p.second) {
+      const box = (e.currentTarget as HTMLElement).getBoundingClientRect()
+      const id = Date.now()
+      setHearts((h) => [...h, { id, x: e.clientX - box.left, y: e.clientY - box.top }])
+      setTimeout(() => setHearts((h) => h.filter((x) => x.id !== id)), 900)
+      setDone((d) => ({ ...d, like: true }))
+      lastTap.current = 0
+    } else lastTap.current = Date.now()
+  }
+
+  const goals: { key: keyof typeof done; icon: LucideIcon; label: string }[] = [
+    { key: 'swipe', icon: ChevronsUp, label: 'Deslizá hacia arriba' },
+    { key: 'like', icon: Heart, label: 'Doble toque' },
+    { key: 'support', icon: HandHeart, label: 'Doble toque y mantené' },
+  ]
+  const all = goals.every((g) => done[g.key])
+
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <div
+        data-no-swipe
+        role="img"
+        aria-label="Tarjeta de práctica: probá los gestos acá"
+        onPointerDown={down}
+        onPointerUp={up}
+        onPointerCancel={() => (clearTimeout(press.current?.hold), (press.current = null))}
+        className="relative h-60 w-44 cursor-pointer touch-none select-none overflow-hidden rounded-[1.8rem] border-4 border-foreground/80 shadow-2xl [perspective:600px]"
+      >
+        <AnimatePresence initial={false}>
+          <motion.div
+            key={slide}
+            className="absolute inset-0"
+            style={{ background: photos[slide] }}
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '-100%' }}
+            transition={{ type: 'spring', stiffness: 260, damping: 30 }}
+          >
+            <span className="absolute bottom-10 left-3 h-2 w-20 rounded bg-white/80" />
+            <span className="absolute bottom-6 left-3 h-2 w-12 rounded bg-white/60" />
+          </motion.div>
+        </AnimatePresence>
+        <AnimatePresence>
+          {hearts.map((h) => (
+            <motion.span
+              key={h.id}
+              className="pointer-events-none absolute -ml-8 -mt-8"
+              style={{ left: h.x, top: h.y }}
+              initial={{ scale: 0, rotate: -20, opacity: 1 }}
+              animate={{ scale: 1.2, rotate: 0, opacity: 1 }}
+              exit={{ y: -30, opacity: 0 }}
+              transition={pop}
+            >
+              <Heart className="size-16 fill-olympic-red text-olympic-red drop-shadow-xl" />
+            </motion.span>
+          ))}
+        </AnimatePresence>
+        {cheer}
+        {all ? null : (
+          <motion.span
+            aria-hidden
+            className="pointer-events-none absolute bottom-3 left-1/2 -ml-4 size-8 rounded-full border-2 border-white bg-white/40"
+            animate={{ y: [0, -40, 0], opacity: [0, 0.9, 0] }}
+            transition={{ duration: 1.8, repeat: Infinity, repeatDelay: 0.6 }}
+          />
+        )}
+      </div>
+      <ul className="flex flex-wrap justify-center gap-2">
+        {goals.map((g) => (
+          <motion.li
+            key={g.key}
+            animate={done[g.key] ? { scale: [1, 1.15, 1] } : {}}
+            className={cn(
+              'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-colors',
+              done[g.key] ? 'bg-olympic-green text-olympic-white' : 'bg-secondary text-foreground',
+            )}
+          >
+            {done[g.key] ? <Check className="size-3.5" /> : <g.icon className="size-3.5" />}
+            {g.label}
+          </motion.li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+type MatchCard = { name: string; detail: string; bg: string }
+
+const matchCards: Record<Role, MatchCard[]> = {
+  deportista: [
+    { name: 'Andes Sport', detail: 'Indumentaria · busca nadadores', bg: photos[0] },
+    { name: 'Río Bebidas', detail: 'Hidratación · busca atletas', bg: photos[1] },
+    { name: 'Pampa Bikes', detail: 'Ciclismo · producto y viajes', bg: photos[2] },
+  ],
+  empresa: [
+    { name: 'Ana, 19', detail: 'Natación · Rosario', bg: photos[0] },
+    { name: 'Bruno, 24', detail: 'Atletismo · 400 m', bg: photos[1] },
+    { name: 'Caro, 22', detail: 'Ciclismo de ruta', bg: photos[2] },
+  ],
+  evento: [
+    { name: 'Ana, 19', detail: 'Natación · encaja con tu evento', bg: photos[0] },
+    { name: 'Bruno, 24', detail: 'Atletismo · 400 m', bg: photos[1] },
+    { name: 'Caro, 22', detail: 'Ciclismo de ruta', bg: photos[2] },
+  ],
+}
+
+const matchChat: Record<Role, [string, string]> = {
+  deportista: ['¡Hola! Nos encantó tu perfil 👋', 'Propuesta: indumentaria · 6 meses'],
+  empresa: ['¡Hola! Me sumo con gusto 🙌', 'Tu propuesta: embajada · 1 año'],
+  evento: ['¡Gracias por la invitación! 🙌', 'Invitación: largada élite · abril'],
+}
+
+/** A Match card you can really drag (with a 3D tilt): right is "me interesa", left is "paso". */
+function MatchPractice({ role }: { role: Role }) {
+  const cards = matchCards[role]
+  const [index, setIndex] = useState(0)
+  const [matched, setMatched] = useState<MatchCard | null>(null)
+  const x = useMotionValue(0)
+  const rotate = useTransform(x, [-160, 160], [-14, 14])
+  const rotateY = useTransform(x, [-160, 160], [18, -18])
+  const like = useTransform(x, [20, 100], [0, 1])
+  const pass = useTransform(x, [-100, -20], [1, 0])
+  const card = cards[index % cards.length]
+  const next = cards[(index + 1) % cards.length]
+
+  async function decide(dir: 1 | -1) {
+    await animate(x, dir * 420, { duration: 0.28 })
+    if (dir === 1) setMatched(card)
+    setIndex((i) => i + 1)
+    x.set(0)
+  }
+
+  return (
+    <div data-no-swipe className="flex flex-col items-center gap-4">
+      <div className="relative h-60 w-48 [perspective:800px]">
+        <div className="absolute inset-0 translate-y-2 scale-95 overflow-hidden rounded-3xl opacity-60" style={{ background: next.bg }} />
+        <AnimatePresence mode="wait">
+          {matched ? (
+            <motion.div
+              key="match"
+              className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-3xl bg-card p-3 shadow-xl"
+              initial={{ rotateX: 80, opacity: 0 }}
+              animate={{ rotateX: 0, opacity: 1 }}
+              exit={{ scale: 0.8, opacity: 0 }}
+              transition={pop}
+            >
+              <motion.p className="font-display text-2xl font-black italic text-olympic-green" initial={{ scale: 0 }} animate={{ scale: [0, 1.3, 1] }} transition={{ delay: 0.15 }}>
+                ¡Es un match!
+              </motion.p>
+              {matchChat[role].map((text, i) => (
+                <motion.span
+                  key={text}
+                  className={cn('w-full rounded-2xl px-3 py-2 text-left text-[11px]', i ? 'bg-olympic-yellow/20 font-semibold' : 'bg-secondary')}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.45 + i * 0.35 }}
+                >
+                  {text}
+                </motion.span>
               ))}
-            </span>
-          </div>
-        ))}
+              <button type="button" onClick={() => setMatched(null)} className="mt-1 text-xs font-bold text-olympic-blue underline underline-offset-4">
+                Seguir probando
+              </button>
+            </motion.div>
+          ) : (
+            <motion.div
+              key={index}
+              drag="x"
+              dragSnapToOrigin
+              onDragEnd={(_, info) => (Math.abs(info.offset.x) > 90 ? decide(info.offset.x > 0 ? 1 : -1) : undefined)}
+              style={{ x, rotate, rotateY, background: card.bg }}
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={pop}
+              className="absolute inset-0 cursor-grab touch-none overflow-hidden rounded-3xl shadow-2xl active:cursor-grabbing"
+            >
+              <motion.span style={{ opacity: like }} className="absolute left-3 top-4 -rotate-12 rounded border-2 border-olympic-green bg-white/80 px-1.5 text-xs font-black text-olympic-green">
+                ME INTERESA
+              </motion.span>
+              <motion.span style={{ opacity: pass }} className="absolute right-3 top-4 rotate-12 rounded border-2 border-olympic-red bg-white/80 px-1.5 text-xs font-black text-olympic-red">
+                PASO
+              </motion.span>
+              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-3 pt-10 text-left text-white">
+                <span className="block font-display text-lg font-semibold leading-tight">{card.name}</span>
+                <span className="block text-xs text-white/80">{card.detail}</span>
+              </span>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
-      <Finger className="animate-tut-scroll bottom-8 left-1/2 -ml-4" />
-    </Phone>
-  ),
-  like: (
-    <Phone>
-      <div className="absolute inset-0" style={{ background: photo }} />
-      <Finger className="animate-tut-tap left-12 top-20" />
-      <Heart className="animate-tut-heart absolute left-9 top-16 size-16 fill-olympic-red text-olympic-red drop-shadow-xl" />
-    </Phone>
-  ),
-  support: (
-    <Phone>
-      <div className="absolute inset-0" style={{ background: photo }} />
-      <Finger className="animate-tut-hold left-12 top-20" />
-      <span className="animate-tut-heart absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-lg bg-olympic-yellow px-2 py-1 font-display text-base font-black italic text-olympic-black shadow-xl">
-        ¡VAMOS!
-      </span>
-      <span className="absolute bottom-3 left-2 flex items-center gap-1 rounded-full bg-olympic-yellow/90 px-2 py-0.5 text-[9px] font-bold text-olympic-black">
-        <HandHeart className="size-3" /> Apoyado por vos
-      </span>
-    </Phone>
-  ),
-  zoom: (
-    <Phone>
-      <div className="animate-tut-zoom absolute inset-0" style={{ background: photo }}>
-        <span className="absolute left-1/2 top-1/2 size-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-white/80" />
-      </div>
-      <Finger className="animate-tut-pinch-a left-[3.2rem] top-[5.5rem]" />
-      <Finger className="animate-tut-pinch-b left-[4.4rem] top-[6.7rem]" />
-    </Phone>
-  ),
-  save: (
-    <div className="flex items-center gap-4">
-      <IconBubble icon={MessageCircle} className="bg-olympic-blue text-olympic-white" />
-      <IconBubble icon={Bookmark} className="bg-olympic-yellow text-olympic-black" delay={150} />
-      <IconBubble icon={Folder} className="bg-olympic-green text-olympic-white" delay={300} />
+      {matched ? null : (
+        <div className="flex gap-4">
+          <button type="button" aria-label="Paso" onClick={() => decide(-1)} className="flex size-12 items-center justify-center rounded-full border-2 border-olympic-red text-olympic-red">
+            <X className="size-6" />
+          </button>
+          <button type="button" aria-label="Me interesa" onClick={() => decide(1)} className="flex size-12 items-center justify-center rounded-full bg-olympic-green text-olympic-white">
+            <Heart className="size-6 fill-current" />
+          </button>
+        </div>
+      )}
     </div>
-  ),
-  share: (
-    <div className="flex flex-col items-center gap-3">
-      <div className="flex gap-2">
-        {[
-          { label: 'WhatsApp', bg: '#25d366', icon: MessageCircle },
-          { label: 'Telegram', bg: '#229ed9', icon: Send },
-          { label: 'Copiar', bg: '#c8c8c8', icon: Link2 },
-          { label: 'Más', bg: '#0081c8', icon: Share2 },
-        ].map((n, i) => (
-          <span key={n.label} className="animate-tut-float flex flex-col items-center gap-1 text-[10px] font-semibold" style={{ animationDelay: `${i * 120}ms` }}>
-            <span className="flex size-11 items-center justify-center rounded-full text-white shadow-lg" style={{ background: n.bg }}>
-              <n.icon className="size-5" />
-            </span>
-            {n.label}
-          </span>
-        ))}
-      </div>
-      <span className="text-xs text-muted-foreground">…y deslizá para ver más opciones</span>
-    </div>
-  ),
-  match: (
-    <Phone>
-      <div className="absolute inset-x-2 bottom-12 top-6 rounded-2xl bg-card shadow" />
-      <div className="animate-tut-card absolute inset-x-2 bottom-12 top-5 overflow-hidden rounded-2xl shadow-xl" style={{ background: photo }}>
-        <span className="animate-tut-like-stamp absolute left-2 top-3 -rotate-12 rounded border-2 border-olympic-green bg-white/70 px-1 text-[10px] font-black text-olympic-green">ME INTERESA</span>
-        <span className="animate-tut-pass-stamp absolute right-2 top-3 rotate-12 rounded border-2 border-olympic-red bg-white/70 px-1 text-[10px] font-black text-olympic-red">PASO</span>
-      </div>
-      <span className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-3">
-        <span className="flex size-7 items-center justify-center rounded-full border-2 border-olympic-red bg-background text-olympic-red">
-          <X className="size-4" />
-        </span>
-        <span className="flex size-7 items-center justify-center rounded-full bg-olympic-green text-olympic-white">
-          <Heart className="size-4 fill-current" />
-        </span>
-      </span>
-    </Phone>
-  ),
-  chat: (
-    <div className="flex w-56 flex-col gap-2">
-      <span className="self-start rounded-2xl rounded-bl-sm bg-secondary px-3 py-2 text-xs">¡Hola! Nos encantó tu perfil 👋</span>
-      <span className="self-end rounded-2xl rounded-br-sm bg-olympic-blue px-3 py-2 text-xs text-olympic-white">¡Gracias! ¿Qué tienen en mente?</span>
-      <span className="animate-tut-float flex items-center gap-2 self-start rounded-2xl border border-olympic-yellow bg-olympic-yellow/15 px-3 py-2 text-xs font-semibold">
-        <Handshake className="size-4 text-olympic-yellow" /> Propuesta: indumentaria · 6 meses
-      </span>
-    </div>
-  ),
-  profile: (
-    <div className="flex flex-col items-center gap-3">
-      <div className="flex items-center gap-3">
-        <span className="flex size-10 items-center justify-center rounded-xl border-2 border-foreground">
-          <Plus className="size-5" />
-        </span>
-        <span className="flex size-16 items-center justify-center rounded-full bg-secondary ring-4 ring-olympic-blue">
-          <UserRound className="size-8 text-muted-foreground" />
-        </span>
-        <span className="flex size-10 items-center justify-center rounded-xl border-2 border-foreground">
-          <Bookmark className="size-5" />
-        </span>
-      </div>
-      <div className="flex gap-2 text-[11px] font-bold uppercase tracking-wide">
-        <span className="rounded-full bg-foreground px-2.5 py-1 text-background">Publicaciones</span>
-        <span className="flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1">
-          <Newspaper className="size-3" /> Menciones
-        </span>
-      </div>
-    </div>
-  ),
-  notifications: (
-    <div className="flex w-60 flex-col gap-2">
-      {[
-        { icon: Heart, text: 'A Ana le gustó tu publicación', tone: 'bg-olympic-red' },
-        { icon: UserRound, text: 'Tomás empezó a seguirte', tone: 'bg-olympic-blue' },
-        { icon: Handshake, text: '¡Hicieron match con Andes Sport!', tone: 'bg-olympic-green' },
-      ].map((n, i) => (
-        <span key={n.text} className="animate-tut-float flex items-center gap-2 rounded-xl bg-secondary px-3 py-2 text-xs" style={{ animationDelay: `${i * 200}ms` }}>
-          <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full text-white', n.tone)}>
-            <n.icon className="size-3.5" />
-          </span>
-          {n.text}
-        </span>
-      ))}
-    </div>
-  ),
-  settings: (
-    <div className="grid grid-cols-3 gap-3">
-      {[
-        { icon: Moon, label: 'Tema' },
-        { icon: Type, label: 'Texto' },
-        { icon: Bell, label: 'Avisos' },
-        { icon: ShieldCheck, label: 'Privacidad' },
-        { icon: MessageCircle, label: 'Mensajes' },
-        { icon: Settings2, label: 'Y más' },
-      ].map((o, i) => (
-        <span key={o.label} className="animate-tut-float flex flex-col items-center gap-1 text-[10px] font-semibold" style={{ animationDelay: `${i * 100}ms` }}>
-          <span className="flex size-11 items-center justify-center rounded-2xl bg-secondary">
-            <o.icon className="size-5" />
-          </span>
-          {o.label}
-        </span>
-      ))}
-    </div>
-  ),
+  )
 }
 
-function IconBubble({ icon: Icon, className, delay = 0 }: { icon: LucideIcon; className: string; delay?: number }) {
+/** Where everything lives: tiles that flip in one after the other. */
+function PlacesGrid({ role }: { role: Role }) {
+  const athlete = role === 'deportista'
+  const tiles: { icon: LucideIcon; title: string; text: string; tone: string }[] = [
+    { icon: UserRound, title: 'Tu perfil', text: athlete ? 'Foto, logros y qué necesitás. Con el + publicás.' : 'Tu logo y qué buscan. Es lo que miran los deportistas.', tone: 'bg-olympic-blue text-olympic-white' },
+    { icon: MessageCircle, title: 'Mensajes', text: athlete ? 'Chats y propuestas que te llegan.' : 'Chats y propuestas que mandás.', tone: 'bg-olympic-green text-olympic-white' },
+    { icon: Bell, title: 'Avisos', text: 'La campanita te cuenta todo lo nuevo.', tone: 'bg-olympic-red text-olympic-white' },
+    { icon: Menu, title: 'Configuración', text: 'Tema, privacidad y este tutorial, en Ayuda.', tone: 'bg-olympic-yellow text-olympic-black' },
+  ]
   return (
-    <span className={cn('animate-tut-float flex size-14 items-center justify-center rounded-full shadow-lg', className)} style={{ animationDelay: `${delay}ms` }}>
-      <Icon className="size-6" />
-    </span>
+    <div className="grid w-full max-w-sm grid-cols-2 gap-3 [perspective:800px]">
+      {tiles.map((t, i) => (
+        <motion.div
+          key={t.title}
+          className="flex flex-col items-start gap-2 rounded-2xl bg-secondary p-3 text-left"
+          initial={{ rotateX: -90, opacity: 0 }}
+          animate={{ rotateX: 0, opacity: 1 }}
+          transition={{ ...pop, delay: 0.1 + i * 0.12 }}
+        >
+          <span className={cn('flex size-9 items-center justify-center rounded-xl', t.tone)}>
+            <t.icon className="size-5" />
+          </span>
+          <span className="text-sm font-bold">{t.title}</span>
+          <span className="text-xs leading-snug text-muted-foreground">{t.text}</span>
+        </motion.div>
+      ))}
+      <motion.p
+        className="col-span-2 flex items-center justify-center gap-2 text-xs text-muted-foreground"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.7 }}
+      >
+        <Bookmark className="size-3.5" /> Guardá y <Share2 className="size-3.5" /> compartí desde cada publicación
+      </motion.p>
+    </div>
   )
+}
+
+type Step = { id: string; title: string; body: string; demo: React.ReactNode }
+
+const intro: Record<Role, string> = {
+  deportista: 'Acá las marcas y los eventos te encuentran para apoyarte. Son 4 pasos y en menos de un minuto ya estás.',
+  empresa: 'Acá encontrás deportistas que pueden ser la cara de tu marca. Son 4 pasos y en menos de un minuto ya estás.',
+  evento: 'Acá sumás deportistas a tu competencia y conseguís quien la apoye. Son 4 pasos y en menos de un minuto ya estás.',
+}
+
+const matchText: Record<Role, string> = {
+  deportista: 'En Match aparecen marcas que buscan a alguien como vos. Arrastrá a la derecha si te interesa; si te eligen también, se abre el chat con su propuesta.',
+  empresa: 'En Match aparecen deportistas que encajan con tu marca. Arrastrá a la derecha si te interesa; si te eligen también, les mandás tu propuesta por chat.',
+  evento: 'En Match aparecen deportistas que encajan con tu evento. Arrastrá a la derecha para invitarlos; si aceptan, coordinan todo por chat.',
 }
 
 function stepsFor(role: Role, name: string): Step[] {
-  const athlete = role === 'deportista'
-  const first = name.split(' ')[0]
   return [
+    { id: 'welcome', title: `¡Bienvenid@, ${name}!`, body: intro[role], demo: <LightRings /> },
     {
-      id: 'welcome',
-      title: `¡Bienvenido, ${first}!`,
-      body: athlete
-        ? 'BoostSport conecta deportistas con marcas e instituciones que buscan a quién apoyar. Te mostramos en un minuto cómo sacarle el jugo.'
-        : 'BoostSport te conecta con deportistas que buscan apoyo y con eventos donde sumarte. Te mostramos en un minuto cómo sacarle el jugo.',
-      demo: demos.welcome,
+      id: 'gestures',
+      title: 'Probalo vos',
+      body: 'Así se usa el Inicio. Deslizá para pasar, doble toque para el me gusta, y doble toque sostenido para dar tu apoyo, que vale más.',
+      demo: <GesturePractice />,
     },
-    {
-      id: 'feed',
-      title: 'Recorré el feed',
-      body: 'En Inicio, deslizá hacia arriba o abajo para pasar de una publicación a otra. Arriba elegís entre Compañeros, Sponsors y Eventos.',
-      demo: demos.feed,
-    },
-    {
-      id: 'like',
-      title: 'Doble toque: me gusta',
-      body: 'Tocá dos veces seguidas sobre una publicación y le das me gusta. También podés usar el corazón de la derecha.',
-      demo: demos.like,
-    },
-    {
-      id: 'support',
-      title: 'Apoyá a quien admirás',
-      body: (
-        <>
-          Hacé doble toque y <strong>mantené apretado el segundo</strong>, o tocá la mano con corazón. El apoyo vale más que un me gusta: recomparte la publicación, la muestra a más gente y suma a los Apoyos del deportista, que es lo que miran las marcas.
-        </>
-      ),
-      demo: demos.support,
-    },
-    {
-      id: 'zoom',
-      title: 'Hacé zoom',
-      body: 'Separá dos dedos sobre una foto para acercarla y juntalos para alejarla. En la vista de publicaciones también tenés la lupa.',
-      demo: demos.zoom,
-    },
-    {
-      id: 'save',
-      title: 'Comentá y guardá',
-      body: 'Dejá un comentario o un aliento con el globito. Con el marcador guardás lo que te interesa y lo podés ordenar en carpetas; lo encontrás en Guardados, desde tu perfil.',
-      demo: demos.save,
-    },
-    {
-      id: 'share',
-      title: 'Compartí',
-      body: 'Con el botón de compartir mandás una publicación por WhatsApp, Telegram, X, Facebook, LinkedIn, mail o a uno de tus chats de BoostSport. También podés copiar el link.',
-      demo: demos.share,
-    },
-    {
-      id: 'match',
-      title: 'Matcheá',
-      body: athlete
-        ? 'En Match aparecen marcas que podrían patrocinarte. Deslizá a la derecha si te interesa y a la izquierda para pasar. Si la marca también te elige, ¡es un match! Tocá la (i) para ver qué ofrece.'
-        : 'En Match aparecen deportistas que podrían ser la cara de tu marca o de tu evento. Deslizá a la derecha si te interesa y a la izquierda para pasar. Si también te elige, ¡es un match!',
-      demo: demos.match,
-    },
-    {
-      id: 'chat',
-      title: 'Hablá y cerrá acuerdos',
-      body: athlete
-        ? 'Con cada match se abre un chat en Mensajes. Ahí recibís propuestas de producto, dinero o embajada, y las aceptás o hacés una contrapropuesta.'
-        : 'Con cada match se abre un chat en Mensajes. Desde ahí mandás propuestas de producto, dinero, embajada o sponsoreo de un evento.',
-      demo: demos.chat,
-    },
-    {
-      id: 'profile',
-      title: 'Tu perfil',
-      body: athlete
-        ? 'Con el + de tu perfil publicás tu día, una meta, una idea o una nota donde aparecés. En Mis datos completás lo que ven las marcas, y en Menciones juntamos noticias, entrevistas y videos sobre vos.'
-        : 'En tu perfil mostrás quiénes son y qué buscan. Tocá Editar perfil para completarlo: cuanto más claro, más deportistas te eligen.',
-      demo: demos.profile,
-      tip: athlete ? 'Cargá tus apodos en Mis datos para que te encontremos en más noticias.' : undefined,
-    },
-    {
-      id: 'notifications',
-      title: 'Enterate de todo',
-      body: 'La campanita te avisa cuando alguien te sigue, reacciona a tus publicaciones, te escribe o te manda una propuesta. Tocá cada aviso para ir directo a lo que pasó.',
-      demo: demos.notifications,
-    },
-    {
-      id: 'settings',
-      title: 'Hacelo a tu manera',
-      body: 'Desde Configuración (el ☰) cambiás el tema claro u oscuro, el tamaño del texto, quién puede escribirte o comentarte, qué notificaciones recibir, a quién bloquear o silenciar, y mucho más.',
-      demo: demos.settings,
-      tip: 'Podés volver a ver este tutorial cuando quieras desde Configuración → Ayuda.',
-    },
+    { id: 'match', title: 'Hacé match', body: matchText[role], demo: <MatchPractice role={role} /> },
+    { id: 'places', title: '¡Listo, ya sabés todo!', body: 'Esto es lo que vas a usar todos los días.', demo: <PlacesGrid role={role} /> },
   ]
 }
 
-/** First-run walkthrough: what each part of the app does, with a short looping demo per step. */
-export function Tutorial({ role, name, onDone, onOpenSettings }: { role: Role; name: string; onDone: () => void; onOpenSettings: () => void }) {
+/** First-run walkthrough: four short, playable steps adapted to each role. */
+export function Tutorial({ role, name, onDone }: { role: Role; name: string; onDone: () => void }) {
   const steps = stepsFor(role, name)
-  const [index, setIndex] = useState(0)
-  const [cheer, fireCheer] = useCheer()
+  const [[index, dir], setPage] = useState<[number, number]>([0, 1])
   const touch = useRef<number | null>(null)
   const step = steps[index]
   const last = index === steps.length - 1
 
-  const go = (delta: number) => setIndex((i) => Math.max(0, Math.min(steps.length - 1, i + delta)))
+  const go = (delta: number) => setPage(([i]) => [Math.max(0, Math.min(steps.length - 1, i + delta)), delta])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -347,89 +383,86 @@ export function Tutorial({ role, name, onDone, onOpenSettings }: { role: Role; n
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  useEffect(() => {
-    if (step.id === 'support') fireCheer()
-  }, [step.id, fireCheer])
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Cómo usar BoostSport"
-      className="fixed inset-0 z-[80] flex flex-col bg-background animate-in fade-in duration-300 motion-reduce:animate-none"
-      onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
-      onTouchEnd={(e) => {
-        if (touch.current === null) return
-        const dx = e.changedTouches[0].clientX - touch.current
-        touch.current = null
-        if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1)
-      }}
-    >
-      <header className="flex items-center justify-between gap-3 px-4 pb-2 pt-5">
-        <div className="flex flex-1 gap-1" aria-label={`Paso ${index + 1} de ${steps.length}`}>
-          {steps.map((s, i) => (
-            <button
-              key={s.id}
-              type="button"
-              aria-label={`Ir al paso ${i + 1}: ${s.title}`}
-              onClick={() => setIndex(i)}
-              className={cn('h-1.5 flex-1 rounded-full transition-colors', i <= index ? 'bg-olympic-blue' : 'bg-secondary')}
-            />
-          ))}
-        </div>
-        {last ? null : (
-          <button type="button" onClick={onDone} className="shrink-0 rounded-full border border-border px-3 py-1.5 text-sm font-semibold hover:bg-secondary">
-            Omitir introducción
-          </button>
-        )}
-      </header>
+    <MotionConfig reducedMotion="user">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Cómo usar BoostSport"
+        className="fixed inset-0 z-[80] flex flex-col bg-background animate-in fade-in duration-300 motion-reduce:animate-none"
+        onTouchStart={(e) => (touch.current = (e.target as Element).closest('[data-no-swipe]') ? null : e.touches[0].clientX)}
+        onTouchEnd={(e) => {
+          if (touch.current === null) return
+          const dx = e.changedTouches[0].clientX - touch.current
+          touch.current = null
+          if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1)
+        }}
+      >
+        <header className="flex items-center justify-between gap-3 px-4 pb-2 pt-5">
+          <div className="flex flex-1 gap-1.5" aria-label={`Paso ${index + 1} de ${steps.length}`}>
+            {steps.map((s, i) => (
+              <button key={s.id} type="button" aria-label={`Ir al paso ${i + 1}`} onClick={() => setPage([i, i > index ? 1 : -1])} className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary">
+                <motion.span className="block h-full bg-olympic-blue" initial={false} animate={{ width: i <= index ? '100%' : '0%' }} transition={{ duration: 0.35 }} />
+              </button>
+            ))}
+          </div>
+          {last ? null : (
+            <button type="button" onClick={onDone} className="shrink-0 rounded-full border border-border px-3 py-1.5 text-sm font-semibold hover:bg-secondary">
+              Saltar
+            </button>
+          )}
+        </header>
 
-      <div key={step.id} className="flex min-h-0 flex-1 flex-col items-center justify-center gap-8 overflow-y-auto px-8 text-center animate-in fade-in slide-in-from-right-6 duration-300 motion-reduce:animate-none">
-        <div className="relative flex min-h-56 items-center justify-center">
-          {step.demo}
-          {step.id === 'support' ? cheer : null}
-        </div>
-        <div className="flex max-w-md flex-col gap-3">
-          <p className="text-xs font-bold uppercase tracking-widest text-olympic-blue">
-            {index + 1} de {steps.length}
-          </p>
-          <h2 className="font-display text-3xl font-semibold leading-tight">{step.title}</h2>
-          <p className="text-pretty text-[15px] leading-relaxed text-muted-foreground">{step.body}</p>
-          {step.tip ? <p className="rounded-xl bg-olympic-yellow/15 px-4 py-2.5 text-sm leading-relaxed">💡 {step.tip}</p> : null}
-        </div>
+        <AnimatePresence mode="wait" custom={dir} initial={false}>
+          <motion.div
+            key={step.id}
+            custom={dir}
+            variants={{ enter: (d: number) => ({ x: d * 60, opacity: 0 }), center: { x: 0, opacity: 1 }, exit: (d: number) => ({ x: d * -60, opacity: 0 }) }}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+            className="flex min-h-0 flex-1 flex-col items-center justify-center gap-7 overflow-y-auto px-6 text-center"
+          >
+            <div className="relative flex min-h-60 items-center justify-center">{step.demo}</div>
+            <div className="flex max-w-md flex-col gap-3">
+              <h2 className="font-display text-3xl font-semibold leading-tight" aria-label={step.id === 'welcome' ? `¡Te damos la bienvenida, ${name}!` : undefined}>
+                {step.title}
+              </h2>
+              <p className="text-pretty text-[15px] leading-relaxed text-muted-foreground">{step.body}</p>
+            </div>
+          </motion.div>
+        </AnimatePresence>
+
+        <footer className="flex items-center gap-3 px-4 pb-8 pt-4 md:justify-center">
+          {index > 0 ? (
+            <button type="button" onClick={() => go(-1)} aria-label="Paso anterior" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary">
+              <ArrowLeft className="size-5" />
+            </button>
+          ) : null}
+          <motion.button
+            type="button"
+            onClick={() => (last ? onDone() : go(1))}
+            whileTap={{ scale: 0.96 }}
+            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-olympic-blue px-6 py-3.5 font-bold text-olympic-white md:max-w-sm"
+          >
+            {last ? (
+              <>
+                ¡A jugar! <Hand className="size-5" />
+              </>
+            ) : index === 0 ? (
+              <>
+                Empecemos <ArrowRight className="size-5" />
+              </>
+            ) : (
+              <>
+                Siguiente <ArrowRight className="size-5" />
+              </>
+            )}
+          </motion.button>
+        </footer>
       </div>
-
-      <footer className="flex items-center gap-3 px-4 pb-8 pt-4 md:justify-center">
-        {index > 0 ? (
-          <button type="button" onClick={() => go(-1)} aria-label="Paso anterior" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary">
-            <ArrowLeft className="size-5" />
-          </button>
-        ) : null}
-        {last ? (
-          <div className="flex flex-1 flex-col gap-2 md:max-w-sm">
-            <button type="button" onClick={onDone} className="rounded-full bg-olympic-blue px-6 py-3.5 font-bold text-olympic-white">
-              ¡Empezar!
-            </button>
-            <button type="button" onClick={() => (onDone(), onOpenSettings())} className="rounded-full bg-secondary px-6 py-3 text-sm font-bold">
-              Abrir Configuración
-            </button>
-          </div>
-        ) : index === 0 ? (
-          <div className="flex flex-1 flex-col gap-2 md:max-w-sm">
-            <button type="button" onClick={() => go(1)} className="flex items-center justify-center gap-2 rounded-full bg-olympic-blue px-6 py-3.5 font-bold text-olympic-white">
-              Empecemos <ArrowRight className="size-5" />
-            </button>
-            <button type="button" onClick={onDone} className="rounded-full px-6 py-3 text-sm font-bold text-muted-foreground hover:bg-secondary">
-              Omitir introducción
-            </button>
-          </div>
-        ) : (
-          <button type="button" onClick={() => go(1)} className="flex flex-1 items-center justify-center gap-2 rounded-full bg-olympic-blue px-6 py-3.5 font-bold text-olympic-white md:max-w-sm">
-            Siguiente <ArrowRight className="size-5" />
-          </button>
-        )}
-      </footer>
-    </div>
+    </MotionConfig>
   )
 }
 

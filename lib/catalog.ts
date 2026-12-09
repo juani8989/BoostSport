@@ -1,4 +1,5 @@
 import { athletes } from '@/lib/data'
+import { eventEnded } from '@/lib/event-date'
 
 export type Challenge = {
   id: string
@@ -172,6 +173,9 @@ export const companies: Company[] = [
     ],
   },
 ]
+
+/** Events that haven't finished yet: past ones aren't offered anymore. */
+export const upcomingEvents = () => events.filter((e) => !eventEnded(e.date))
 
 export const events: SportEvent[] = [
   {

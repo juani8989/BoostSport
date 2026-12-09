@@ -8,6 +8,7 @@ import { orgAffinity, companyFromKey, seedAthleteFromKey, type Company } from '@
 import { getSettings, getSettingsMap, idFromKey } from '@/lib/user-settings'
 
 import type { AthleteProfile, OrgProfile } from '@/lib/profile-types'
+import { eventEnded, longDate } from '@/lib/event-date'
 
 export type OfferType = 'Producto' | 'Dinero' | 'Embajador' | 'Sponsoreo'
 export type OfferStatus = 'pendiente' | 'aceptada' | 'rechazada'
@@ -88,12 +89,14 @@ export async function getDeck(opts?: { recycle?: boolean }): Promise<DeckCard[]>
     for (const row of visibleRows) {
       const key = userKey(row.userId)
       const p = row.data as OrgProfile
+      // An event that already happened has nothing to offer until it loads its next edition.
+      if (p.kind === 'evento' && eventEnded(p.eventDate)) continue
       cards.push({
         key,
         party: partyFromProfile(key, p, row.name),
         affinity: orgAffinity({ discipline, needs }, p),
         appliedToYou: appliedKeys.has(key),
-        org: { about: p.description, lookingFor: p.lookingFor, products: (p.merch ?? []).map((m) => m.name), date: p.eventDate, place: p.eventInfo?.place || [p.city, p.country].filter(Boolean).join(', ') },
+        org: { about: p.description, lookingFor: p.lookingFor, products: (p.merch ?? []).map((m) => m.name), date: p.eventDate ? longDate(p.eventDate) : undefined, place: p.eventInfo?.place || [p.city, p.country].filter(Boolean).join(', ') },
       })
     }
   } else {

@@ -8,7 +8,7 @@ import { PartyAvatar } from '@/components/app/kit'
 import { EventDetail } from '@/components/home/eventos-feed'
 import { CompanyProfileSheet } from '@/components/home/empresas-feed'
 import { RealOrgSheetByKey } from '@/components/home/real-org'
-import { companyFromKey, events, type SportEvent } from '@/lib/catalog'
+import { companyFromKey, events, upcomingEvents, type SportEvent } from '@/lib/catalog'
 import type { SearchExplore, SearchPerson, SearchPost, SearchResults } from '@/app/actions/search'
 import { load } from '@/lib/load'
 import { cn } from '@/lib/utils'
@@ -244,7 +244,7 @@ export function SearchPanel() {
               </Section>
 
               <Section title="Torneos para explorar" icon={<CalendarDays className="size-3.5" />}>
-                {events.map((e) => (
+                {upcomingEvents().map((e) => (
                   <Row key={e.id} onClick={() => setEventOpen(e)} image={e.image} title={e.name} subtitle={`${e.kind} · ${e.date}`} />
                 ))}
               </Section>

@@ -11,15 +11,10 @@ import { load } from '@/lib/load'
 import { deadlineLabel, isOpen } from '@/components/profile/sponsor-tools'
 import type { OrgChallenge } from '@/lib/profile-types'
 import { cn } from '@/lib/utils'
+import { eventEnded, longDate } from '@/lib/event-date'
 
 const COVER = { empresa: '/images/brand-campaign.webp', evento: '/images/event-marathon.webp' } as const
 
-/** "2026-12-05" → "5 de diciembre de 2026"; anything else is shown as written. */
-function niceDate(value: string) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim())
-  if (!m) return value
-  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })
-}
 
 /** Same bar as the Match badge. */
 const FIT_BADGE = 70
@@ -73,7 +68,8 @@ export function RealOrgSlide({ org, eager }: { org: RealOrg; eager?: boolean }) 
         {isEvent && p.eventDate ? (
           <span className="flex items-center gap-2 text-sm">
             <CalendarDays className="size-4 text-olympic-yellow" />
-            {niceDate(p.eventDate)}
+            {longDate(p.eventDate)}
+            {eventEnded(p.eventDate) ? <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-bold text-muted-foreground">Finalizado</span> : null}
           </span>
         ) : null}
         {place(org) ? (
@@ -132,7 +128,7 @@ export function RealOrgSheet({ org, onClose }: { org: RealOrg; onClose: () => vo
         </header>
         {p.description ? <p className="text-pretty text-sm leading-relaxed">{p.description}</p> : null}
         <ul className="flex flex-col gap-2 text-sm">
-          {isEvent && p.eventDate ? <Row icon={<CalendarDays className="size-4 text-olympic-yellow" />}>{niceDate(p.eventDate)}</Row> : null}
+          {isEvent && p.eventDate ? <Row icon={<CalendarDays className="size-4 text-olympic-yellow" />}>{longDate(p.eventDate)}{eventEnded(p.eventDate) ? ' · Finalizado' : ''}</Row> : null}
           {place(org) ? <Row icon={<MapPin className="size-4 text-olympic-red" />}>{place(org)}</Row> : null}
           {info?.distance ? <Row icon={<Users className="size-4 text-olympic-blue" />}>{info.distance}</Row> : null}
           {p.website ? (
