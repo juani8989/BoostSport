@@ -12,7 +12,7 @@ import { ChatThread } from '@/components/messages/chat-thread'
  * The Mensajes tab. On phones the list fills the screen and a chat opens over it; on computers
  * the list stays on the left and the open chat sits next to it.
  */
-export function Messages({ chatId, onOpen, onClose }: { chatId: number | null; onOpen: (matchId: number) => void; onClose: () => void }) {
+export function Messages({ chatId, startOffer, onOpen, onClose }: { chatId: number | null; startOffer?: boolean; onOpen: (matchId: number) => void; onClose: () => void }) {
   const [focus, setFocus] = useState<number | null>(null)
   const { data: chats } = useSWR('matches', () => load('getMatches'), { refreshInterval: 8000 })
   // With no chats yet the list already explains what to do: on computers it takes the middle of
@@ -32,7 +32,7 @@ export function Messages({ chatId, onOpen, onClose }: { chatId: number | null; o
       </div>
 
       {chatId !== null ? (
-        <ChatThread key={`${chatId}:${focus ?? ''}`} matchId={chatId} focusMessageId={focus} onBack={onClose} />
+        <ChatThread key={`${chatId}:${focus ?? ''}`} matchId={chatId} focusMessageId={focus} startOffer={startOffer} onBack={onClose} />
       ) : empty ? null : (
         <div className="hidden min-w-0 flex-1 flex-col items-center justify-center gap-3 px-6 text-center md:flex">
           <span className="flex size-16 items-center justify-center rounded-full bg-secondary">

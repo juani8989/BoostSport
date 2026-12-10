@@ -7,6 +7,7 @@ import { follows, matches, messages, posts, profiles, reactions } from '@/lib/db
 import { describeParties, getViewer, requireViewer, userKey, type Party } from '@/lib/viewer'
 import { seedAthleteFromKey, seedAthleteKey, seedDaily } from '@/lib/catalog'
 import { rutaPosts, vitrinaPosts } from '@/lib/data'
+import { cleanTraits } from '@/lib/traits'
 import type { AthleteProfile, PressKind, PressLink } from '@/lib/profile-types'
 import { assertPublicUrl, previewLink, searchMedia } from '@/lib/press'
 import type { OfferMeta } from '@/app/actions/match'
@@ -283,6 +284,7 @@ export async function updateMyAthleteProfile(next: AthleteProfile): Promise<Resu
     vitrina: current.vitrina,
     nicknames: [...new Set((Array.isArray(next.nicknames) ? next.nicknames : []).map((n) => String(n).trim().slice(0, 40)).filter(Boolean))].slice(0, 8),
     club: typeof next.club === 'string' ? next.club.trim().slice(0, 80) : undefined,
+    traits: cleanTraits(next.traits),
   }
   if (JSON.stringify(merged).length > 3_000_000) return { ok: false, error: 'El perfil es demasiado grande.' }
   await db.update(profiles).set({ data: merged, updatedAt: new Date() }).where(eq(profiles.userId, viewer.id))

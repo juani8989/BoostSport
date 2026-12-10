@@ -22,7 +22,7 @@ export function PeopleSearch({ roles }: { roles: SearchRole[] }) {
   return (
     <section aria-labelledby="search-title" className="flex flex-col gap-3">
       <h2 id="search-title" className="font-display text-xl font-semibold">
-        Buscar e invitar
+        {nav.role === 'empresa' ? 'Buscar y contactar' : 'Buscar e invitar'}
       </h2>
       <div role="tablist" aria-label="Tipo de perfil" className="flex gap-2">
         {roles.map((r) => (

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { BadgeCheck, Check, ChevronDown, Flame, ImagePlus, PenLine, X } from 'lucide-react'
+import { BadgeCheck, CalendarDays, Check, ChevronDown, FileSignature, ImagePlus, PenLine, Smile, Sparkles, Target, Trophy, UserPlus, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { Account } from '@/lib/profile-types'
 import type { MainTab } from '@/components/app/nav'
@@ -11,24 +11,41 @@ import { cn } from '@/lib/utils'
 
 type Task = { id: string; icon: LucideIcon; label: string; done: boolean; go: MainTab }
 
-function tasksFor(account: Account, triedMatch: boolean): Task[] {
+const STEP_EVENT = 'boostsport:first-step'
+/** Tells the Inicio checklist that a first-step action (scout, invite, contract, apply) just happened. */
+export const markFirstStep = (id: string) => window.dispatchEvent(new CustomEvent(STEP_EVENT, { detail: id }))
+export const onFirstStep = (fn: (id: string) => void) => {
+  const handler = (e: Event) => fn((e as CustomEvent<string>).detail)
+  window.addEventListener(STEP_EVENT, handler)
+  return () => window.removeEventListener(STEP_EVENT, handler)
+}
+
+function tasksFor(account: Account, stepsDone: string[]): Task[] {
   const p = account.profile
+  const did = (id: string) => stepsDone.includes(id)
   if (p.kind === 'deportista')
     return [
       { id: 'photo', icon: ImagePlus, label: 'Subí tu foto de perfil', done: !!p.photo, go: 'perfil' },
       { id: 'summary', icon: PenLine, label: 'Contá quién sos en tu resumen', done: !!p.summary?.trim(), go: 'perfil' },
-      { id: 'match', icon: Flame, label: 'Probá Match con las marcas', done: triedMatch, go: 'match' },
+      { id: 'traits', icon: Smile, label: 'Elegí cómo sos (lo ven los eventos)', done: !!p.traits?.length, go: 'perfil' },
+      { id: 'apply', icon: Trophy, label: 'Postulate a un desafío (en Sponsors)', done: did('apply'), go: 'inicio' },
+    ]
+  if (p.kind === 'empresa')
+    return [
+      { id: 'logo', icon: ImagePlus, label: 'Subí tu logo', done: !!p.logo, go: 'perfil' },
+      { id: 'challenge', icon: Target, label: 'Lanzá tu primer desafío', done: !!p.challenges?.length, go: 'perfil' },
+      { id: 'scout', icon: Sparkles, label: 'Buscá atletas con el Scout con IA', done: did('scout'), go: 'perfil' },
     ]
   return [
-    { id: 'logo', icon: ImagePlus, label: 'Subí tu logo', done: !!p.logo, go: 'perfil' },
-    { id: 'about', icon: PenLine, label: p.kind === 'evento' ? 'Contá de qué se trata tu evento' : 'Contá qué hace tu marca', done: !!p.description?.trim(), go: 'perfil' },
-    { id: 'match', icon: Flame, label: 'Probá Match con deportistas', done: triedMatch, go: 'match' },
+    { id: 'event', icon: CalendarDays, label: 'Cargá la fecha y la sede de tu evento', done: !!p.eventDate && !!p.eventInfo?.place?.trim(), go: 'perfil' },
+    { id: 'invite', icon: UserPlus, label: 'Invitá a tu primer deportista', done: did('invite'), go: 'inicio' },
+    { id: 'contract', icon: FileSignature, label: 'Proponé un contrato a una marca', done: did('contract'), go: 'inicio' },
   ]
 }
 
 /** A small, playful checklist on Inicio for new accounts. It goes away once done or hidden. */
-export function FirstSteps({ account, triedMatch, onGo, onHide }: { account: Account; triedMatch: boolean; onGo: (tab: MainTab) => void; onHide: () => void }) {
-  const tasks = tasksFor(account, triedMatch)
+export function FirstSteps({ account, stepsDone, onGo, onHide }: { account: Account; stepsDone: string[]; onGo: (tab: MainTab) => void; onHide: () => void }) {
+  const tasks = tasksFor(account, stepsDone)
   const done = tasks.filter((t) => t.done).length
   const all = done === tasks.length
   const [open, setOpen] = useState(false)

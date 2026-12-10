@@ -1,5 +1,6 @@
 'use client'
 
+import { markFirstStep } from '@/components/home/first-steps'
 import { useState } from 'react'
 import { Check, MessageCircle, Send } from 'lucide-react'
 import { invite } from '@/app/actions/org'
@@ -28,6 +29,38 @@ export function InviteButton({ candidate, onInvited }: { candidate: Candidate; o
     )
   }
 
+  const sponsor = nav.role === 'empresa'
+
+  async function contact() {
+    setSending(true)
+    const res = await invite(candidate.party.key, '')
+    setSending(false)
+    if (!res.ok) return setError(res.error)
+    markFirstStep('invite')
+    onInvited()
+    nav.openChat(res.matchId, { offer: true })
+  }
+
+  if (sponsor)
+    return (
+      <span className="flex shrink-0 flex-col items-end gap-1">
+        <button
+          type="button"
+          disabled={sending}
+          onClick={contact}
+          className="flex items-center gap-1.5 rounded-full bg-olympic-blue px-3 py-2 text-xs font-bold text-olympic-white disabled:opacity-60"
+        >
+          <MessageCircle className="size-3.5" />
+          {sending ? 'Abriendo…' : 'Contactar'}
+        </button>
+        {error ? (
+          <span role="alert" className="text-[11px] text-olympic-red">
+            {error}
+          </span>
+        ) : null}
+      </span>
+    )
+
   async function submit() {
     setSending(true)
     setError('')
@@ -35,6 +68,7 @@ export function InviteButton({ candidate, onInvited }: { candidate: Candidate; o
     setSending(false)
     if (!res.ok) return setError(res.error)
     setOpen(false)
+    markFirstStep('invite')
     onInvited()
   }
 

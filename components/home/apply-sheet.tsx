@@ -1,5 +1,6 @@
 'use client'
 
+import { markFirstStep } from '@/components/home/first-steps'
 import { useState } from 'react'
 import { mutate as globalMutate } from 'swr'
 import { Zap } from 'lucide-react'
@@ -29,6 +30,7 @@ export function ApplySheet({ company, challenge, onClose }: { company: Pick<Comp
     setPending(false)
     if (!res.ok) return setError(res.error)
     setResult({ matched: res.matched, matchId: res.matchId })
+    markFirstStep('apply')
     globalMutate('deck')
     globalMutate('matches')
   }

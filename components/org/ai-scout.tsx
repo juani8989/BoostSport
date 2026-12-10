@@ -1,5 +1,6 @@
 'use client'
 
+import { markFirstStep } from '@/components/home/first-steps'
 import { useState } from 'react'
 import { Sparkles } from 'lucide-react'
 import { aiScout, type ScoutResult } from '@/app/actions/org'
@@ -25,6 +26,7 @@ export function AiScout({ lookingFor }: { lookingFor?: string }) {
     setLoading(false)
     if (!res.ok) return setError(res.error)
     setResults(res.results)
+    markFirstStep('scout')
     setUsedAi(res.usedAi)
   }
 
