@@ -9,6 +9,8 @@ export const metadata: Metadata = {
   description:
     'BoostSport conecta a atletas que buscan apoyo con sponsors e instituciones que buscan caras para su marca y sus eventos.',
   generator: 'v0.app',
+  // The name under the icon when someone adds the web to their phone's home screen.
+  appleWebApp: { title: 'BoostSport' },
 }
 
 export const viewport: Viewport = {
