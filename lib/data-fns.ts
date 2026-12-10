@@ -12,6 +12,7 @@ import { getMyNotifications } from '@/app/actions/notifications'
 import { getSearchExplore, searchEverything } from '@/app/actions/search'
 import { getVitrinaFeed } from '@/app/actions/vitrina'
 import { getRealOrg, getRealOrgs } from '@/app/actions/orgs'
+import { getEventAthletes } from '@/app/actions/event-athletes'
 
 /**
  * Read-only data the screens load through /api/data. Next.js runs server actions one at a
@@ -48,6 +49,7 @@ export const dataFns = {
   getSearchExplore,
   getThread,
   getVitrinaFeed,
+  getEventAthletes,
   listAdminUsers,
   listBrands,
   searchEverything,

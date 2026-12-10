@@ -7,6 +7,7 @@ import { disciplines, needOptions } from '@/lib/roles'
 import { Field, FormError, TextareaField, focusFirstError, missingMessage } from '@/components/auth/field'
 import { ImageInput } from '@/components/profile/org-profile-form'
 import { cn } from '@/lib/utils'
+import { TraitPicker } from '@/components/profile/trait-picker'
 
 const labels: Record<string, string> = { age: 'Edad', discipline: 'Disciplina', goals: 'Objetivos', achievements: 'Logros', needs: 'Qué necesitás' }
 
@@ -149,6 +150,8 @@ export function AthleteProfileForm({
           />
         ))}
       </fieldset>
+
+      <TraitPicker value={p.traits ?? []} onChange={(v) => set('traits', v)} />
 
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-1.5 text-sm font-semibold text-olympic-white/80">¿Qué necesitás?</legend>

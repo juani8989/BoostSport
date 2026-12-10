@@ -12,7 +12,8 @@ export type Nav = {
   goTo: (tab: MainTab) => void
   /** Opens a profile; with postId, opens that post in the viewer. */
   openProfile: (key: string, postId?: string) => void
-  openChat: (matchId: number) => void
+  /** With offer, the chat opens with the proposal form ready (a sponsor's first contact). */
+  openChat: (matchId: number, opts?: { offer?: boolean }) => void
   requireAccount: () => boolean
   /** Opens Configuración, optionally on one of its screens (for example 'guardados'). */
   openSettings: (page?: PageId) => void

@@ -9,13 +9,14 @@ import { PartyAvatar, Sheet, isComposing } from '@/components/app/kit'
 import { needOptions } from '@/lib/roles'
 import { cn } from '@/lib/utils'
 import { load } from '@/lib/load'
+import { useSettings } from '@/components/settings/use-settings'
 
-export function ChatThread({ matchId, focusMessageId, onBack }: { matchId: number; focusMessageId?: number | null; onBack: () => void }) {
+export function ChatThread({ matchId, focusMessageId, startOffer, onBack }: { matchId: number; focusMessageId?: number | null; startOffer?: boolean; onBack: () => void }) {
   const nav = useNav()
   const { data, mutate, isLoading } = useSWR(['thread', matchId], () => load('getThread', matchId), { refreshInterval: 5000 })
   const [text, setText] = useState('')
   const [pending, setPending] = useState(false)
-  const [offering, setOffering] = useState(false)
+  const [offering, setOffering] = useState(!!startOffer)
   const endRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const focused = useRef(false)
@@ -130,11 +131,13 @@ export function ChatThread({ matchId, focusMessageId, onBack }: { matchId: numbe
         </form>
       ) : null}
 
-      {offering ? (
+      {offering && data?.canOffer ? (
         <OfferComposer
           isAthlete={nav.role === 'deportista'}
+          otherName={data.other.name}
           onClose={() => setOffering(false)}
-          onSend={async (offer) => {
+          onSend={async ({ message, ...offer }) => {
+            if (message.trim()) await sendMessage(matchId, message.trim())
             const res = await sendOffer(matchId, offer)
             if (res.ok) {
               setOffering(false)
@@ -235,15 +238,29 @@ function Bubble({ message, onRespond }: { message: ThreadMessage; onRespond: (id
 
 const offerTypes: OfferType[] = ['Producto', 'Dinero', 'Embajador']
 
+const offerGuide = [
+  { title: 'Elegí el tipo de acuerdo', text: 'Producto: le das lo que fabricás. Dinero: un aporte para entrenar y competir. Embajador: representa a tu marca por un tiempo largo.' },
+  { title: 'Armá qué le ofrecés', text: 'Marcá los beneficios y ajustá monto y duración. Nada queda fijo: si te responde con una contrapropuesta, la ves en el chat y decidís.' },
+  { title: 'Hablale en persona', text: 'Contale qué te gustó de su perfil y qué quiere transmitir tu marca con él o ella. Un mensaje propio hace la diferencia.' },
+]
+
 function OfferComposer({
   isAthlete,
+  otherName,
   onClose,
   onSend,
 }: {
   isAthlete: boolean
+  otherName: string
   onClose: () => void
-  onSend: (offer: { type: OfferType; items: string[]; amount: string; duration: string }) => Promise<string | null>
+  onSend: (offer: { type: OfferType; items: string[]; amount: string; duration: string; message: string }) => Promise<string | null>
 }) {
+  const { settings, ready, update } = useSettings()
+  // A sponsor's first offer comes with a short guide that points at each part of the form.
+  const [guide, setGuide] = useState(0)
+  const guiding = !isAthlete && ready && !settings.offerGuideSeen
+  const lit = (i: number) => guiding && guide === i && 'rounded-2xl ring-2 ring-olympic-yellow ring-offset-4 ring-offset-card transition-shadow'
+  const [message, setMessage] = useState(isAthlete ? '' : `¡Hola ${otherName.split(' ')[0]}! `)
   const [type, setType] = useState<OfferType>('Producto')
   const [items, setItems] = useState<string[]>([])
   const [amount, setAmount] = useState('')
@@ -257,15 +274,37 @@ function OfferComposer({
     e.preventDefault()
     if (!items.length) return setError('Elegí al menos un beneficio.')
     setPending(true)
-    const err = await onSend({ type, items, amount, duration })
+    const err = await onSend({ type, items, amount, duration, message })
     setPending(false)
     setError(err)
+    if (!err && guiding) update({ offerGuideSeen: true })
   }
 
   return (
     <Sheet title={isAthlete ? 'Contrapropuesta' : 'Nueva propuesta'} onClose={onClose}>
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <fieldset className="flex flex-col gap-2">
+        {guiding ? (
+          <div role="status" className="flex flex-col gap-2 rounded-2xl bg-olympic-yellow/15 p-3">
+            <span className="text-xs font-bold text-olympic-yellow">
+              Tu primera propuesta · {guide + 1} de {offerGuide.length}
+            </span>
+            <span className="text-sm font-bold">{offerGuide[guide].title}</span>
+            <span className="text-sm leading-snug text-muted-foreground">{offerGuide[guide].text}</span>
+            <span className="flex justify-end gap-2">
+              <button type="button" onClick={() => update({ offerGuideSeen: true })} className="rounded-full px-3 py-1.5 text-xs font-semibold text-muted-foreground">
+                Ya sé
+              </button>
+              <button
+                type="button"
+                onClick={() => (guide < offerGuide.length - 1 ? setGuide(guide + 1) : update({ offerGuideSeen: true }))}
+                className="rounded-full bg-olympic-yellow px-3 py-1.5 text-xs font-bold text-olympic-black"
+              >
+                {guide < offerGuide.length - 1 ? 'Siguiente' : 'Entendido'}
+              </button>
+            </span>
+          </div>
+        ) : null}
+        <fieldset className={cn('flex flex-col gap-2', lit(0))}>
           <legend className="mb-1 text-sm font-semibold">Tipo de acuerdo</legend>
           <div className="flex gap-2">
             {offerTypes.map((t) => (
@@ -281,6 +320,7 @@ function OfferComposer({
             ))}
           </div>
         </fieldset>
+        <div className={cn('flex flex-col gap-4', lit(1))}>
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-semibold">{isAthlete ? 'Qué necesitás' : 'Qué ofrecés'}</legend>
           <div className="flex flex-wrap gap-2">
@@ -307,6 +347,20 @@ function OfferComposer({
             <input value={duration} onChange={(e) => setDuration(e.target.value)} maxLength={40} className="rounded-xl border border-input bg-background px-3 py-2.5 font-normal" />
           </label>
         </div>
+        </div>
+        {isAthlete ? null : (
+          <label className={cn('flex flex-col gap-1.5 text-sm font-semibold', lit(2))}>
+            Tu mensaje para {otherName.split(' ')[0]}
+            <textarea
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              maxLength={1000}
+              rows={3}
+              placeholder="Qué te gustó de su perfil y qué quiere transmitir tu marca…"
+              className="resize-none rounded-xl border border-input bg-background px-3 py-2.5 text-sm font-normal leading-relaxed"
+            />
+          </label>
+        )}
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
         <button type="submit" disabled={pending} className="rounded-full bg-olympic-yellow px-5 py-3 font-bold text-olympic-black disabled:opacity-60">
           {pending ? 'Enviando…' : 'Enviar propuesta'}

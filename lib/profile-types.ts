@@ -34,6 +34,8 @@ export type AthleteProfile = {
   nicknames?: string[]
   /** Club, team or academy. */
   club?: string
+  /** "Cómo soy": ids from lib/traits. */
+  traits?: string[]
   age: string
   goals: string
   achievements: string

@@ -10,7 +10,7 @@ import { NavContext, type MainTab, type Nav } from '@/components/app/nav'
 import { Sheet } from '@/components/app/kit'
 import { usePrefetchTabs } from '@/components/app/prefetch'
 import { HomeFeed } from '@/components/home/home-feed'
-import { FirstSteps } from '@/components/home/first-steps'
+import { FirstSteps, onFirstStep } from '@/components/home/first-steps'
 import { MatchDeck } from '@/components/match/match-deck'
 import { Messages } from '@/components/messages/messages'
 import { AthleteProfileView } from '@/components/profile/athlete-profile'
@@ -82,6 +82,7 @@ export function AppShell({ viewer }: { viewer: Viewer }) {
   const [tab, setTab] = useState<MainTab>('inicio')
   const [profileKey, setProfileKey] = useState<string | null>(null)
   const [chatId, setChatId] = useState<number | null>(null)
+  const [chatOffer, setChatOffer] = useState(false)
   const [askAccount, setAskAccount] = useState(false)
   const [showNotifications, setShowNotifications] = useState(false)
   const [showSettings, setShowSettings] = useState<false | true | PageId>(false)
@@ -107,9 +108,10 @@ export function AppShell({ viewer }: { viewer: Viewer }) {
     setTutorialOpen(false)
     if (!prefs.tutorialSeen) updatePrefs({ tutorialSeen: true })
   }
-  useEffect(() => {
-    if (tab === 'match' && prefsReady && !prefs.triedMatch) updatePrefs({ triedMatch: true })
-  }, [tab, prefsReady, prefs.triedMatch, updatePrefs])
+  useEffect(
+    () => onFirstStep((id) => (prefs.stepsDone.includes(id) ? undefined : updatePrefs({ stepsDone: [...prefs.stepsDone, id] }))),
+    [prefs.stepsDone, updatePrefs],
+  )
   const { items: notifications, unread: unreadCount, paused, markRead } = useNotifications(!isGuest)
   const markAllRead = markRead
   // A short banner when something new arrives while the app is open (not for what was already there).
@@ -169,10 +171,11 @@ export function AppShell({ viewer }: { viewer: Viewer }) {
         setSharedPost(postId)
         setProfileKey(key)
       },
-      openChat: (id) => {
+      openChat: (id, opts) => {
         setProfileKey(null)
         setTab('mensajes')
         setChatId(id)
+        setChatOffer(!!opts?.offer)
       },
       openSettings: (page) => {
         setShowNotifications(false)
@@ -258,11 +261,11 @@ export function AppShell({ viewer }: { viewer: Viewer }) {
           <div className="relative h-full">
             {tab === 'inicio' ? <HomeFeed /> : null}
             {tab === 'inicio' && viewer.account && isNewAccount(viewer.account.createdAt) && prefsReady && !prefs.firstStepsHidden && !tutorialOpen ? (
-              <FirstSteps account={viewer.account} triedMatch={prefs.triedMatch} onGo={goTo} onHide={() => updatePrefs({ firstStepsHidden: true })} />
+              <FirstSteps account={viewer.account} stepsDone={prefs.stepsDone} onGo={goTo} onHide={() => updatePrefs({ firstStepsHidden: true })} />
             ) : null}
             {tab === 'buscar' ? <SearchPanel /> : null}
             {tab === 'match' && !isGuest ? <MatchDeck /> : null}
-            {tab === 'mensajes' && !isGuest ? <Messages chatId={chatId} onOpen={setChatId} onClose={() => setChatId(null)} /> : null}
+            {tab === 'mensajes' && !isGuest ? <Messages chatId={chatId} startOffer={chatOffer} onOpen={(id) => (setChatId(id), setChatOffer(false))} onClose={() => (setChatId(null), setChatOffer(false))} /> : null}
             {tab === 'perfil' && !isGuest ? viewer.role === 'deportista' ? <AthleteProfileView profileKey="me" /> : <OrgProfileView viewer={viewer} /> : null}
           </div>
 

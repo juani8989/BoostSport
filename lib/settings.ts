@@ -51,8 +51,11 @@ export type Settings = {
   /** Whether the welcome tutorial was finished or skipped. */
   tutorialSeen: boolean
   /** "Primeros pasos" on Inicio: whether they opened Match once, and whether they hid the card. */
-  triedMatch: boolean
   firstStepsHidden: boolean
+  /** First-steps tasks done somewhere in the app (scout, invite, contract, apply). */
+  stepsDone: string[]
+  /** The sponsor saw the guide on their first offer. */
+  offerGuideSeen: boolean
   notifications: {
     /** When the person last opened the notifications; anything newer is unread. */
     lastReadAt: string
@@ -129,8 +132,9 @@ export const DEFAULT_SETTINGS: Settings = {
   saveFolders: [],
   savedIn: [],
   tutorialSeen: false,
-  triedMatch: false,
   firstStepsHidden: false,
+  stepsDone: [],
+  offerGuideSeen: false,
   notifications: {
     lastReadAt: '',
     pauseAll: false,

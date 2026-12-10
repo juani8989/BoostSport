@@ -1,9 +1,11 @@
 'use client'
 
+import { markFirstStep } from '@/components/home/first-steps'
 import { useState } from 'react'
 import useSWR from 'swr'
 import { Plus, Send, Sparkles, X } from 'lucide-react'
 import { draftContract, proposeContract, type BrandCard, type ContractDraft } from '@/app/actions/org'
+import { sendMessage } from '@/app/actions/match'
 import { useNav } from '@/components/app/nav'
 import { Sheet, isComposing } from '@/components/app/kit'
 
@@ -43,6 +45,7 @@ function ContractEditor({
 }) {
   const nav = useNav()
   const [draft, setDraft] = useState(initial)
+  const [message, setMessage] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
 
@@ -52,6 +55,8 @@ function ContractEditor({
     const res = await proposeContract(brand.party.key, draft)
     setSending(false)
     if (!res.ok) return setError(res.error)
+    if (message.trim()) await sendMessage(res.matchId, message.trim())
+    markFirstStep('contract')
     onSent()
     onClose()
     nav.openChat(res.matchId)
@@ -88,6 +93,21 @@ function ContractEditor({
           onChange={(e) => setDraft({ ...draft, rationale: e.target.value })}
           maxLength={240}
           rows={3}
+          className="resize-none rounded-xl border border-border bg-input p-3 text-sm leading-relaxed outline-none focus:ring-2 focus:ring-ring"
+        />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="contract-message" className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+          Tu mensaje para {brand.party.name} (opcional)
+        </label>
+        <textarea
+          id="contract-message"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          maxLength={1000}
+          rows={3}
+          placeholder="Contales con tus palabras por qué querés que estén en tu evento…"
           className="resize-none rounded-xl border border-border bg-input p-3 text-sm leading-relaxed outline-none focus:ring-2 focus:ring-ring"
         />
       </div>

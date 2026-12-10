@@ -263,18 +263,20 @@ export async function invite(targetKey: string, note: string): Promise<Result<{ 
   if (viewer.role === 'empresa' && companyFromKey(targetKey)) return { ok: false, error: 'Perfil inválido.' }
 
   const text = String(note ?? '').trim().slice(0, 500)
-  const what = viewer.role === 'evento' ? `participar en ${viewer.name}` : `sumarte al equipo de ${viewer.name}`
-  const body = text || `¡Hola! Te invitamos a ${what}. ¿Te interesa?`
+  const sponsor = viewer.role === 'empresa'
+  // Sponsors write their personal message together with the offer, right after this opens the chat.
+  const body = text || (sponsor ? '' : `¡Hola! Te invitamos a participar en ${viewer.name}. ¿Te interesa?`)
 
   const { matchId, created } = await ensureMatch(targetKey, viewer.key)
   if (!matchId) return { ok: false, error: 'No se pudo enviar la invitación.' }
 
-  if (created) await db.insert(messages).values({ matchId, senderKey: 'system', kind: 'system', body: `${viewer.name} te envió una invitación.` })
-  await db.insert(messages).values({ matchId, senderKey: viewer.key, kind: 'text', body })
+  if (created) await db.insert(messages).values({ matchId, senderKey: 'system', kind: 'system', body: sponsor ? `${viewer.name} quiere sponsorearte.` : `${viewer.name} te envió una invitación.` })
+  if (body) await db.insert(messages).values({ matchId, senderKey: viewer.key, kind: 'text', body })
 
   const seed = seedAthleteFromKey(targetKey) ?? companyFromKey(targetKey)
   if (seed) {
-    await db.insert(messages).values({ matchId, senderKey: targetKey, kind: 'text', body: '¡Gracias por la invitación! Me encanta la propuesta, hablemos de los detalles.' })
+    const reply = sponsor ? '¡Hola! Gracias por escribirme. Contame qué tienen en mente.' : '¡Gracias por la invitación! Me encanta la propuesta, hablemos de los detalles.'
+    await db.insert(messages).values({ matchId, senderKey: targetKey, kind: 'text', body: reply })
   }
   return { ok: true, matchId }
 }
