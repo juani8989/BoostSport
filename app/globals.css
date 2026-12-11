@@ -308,3 +308,29 @@ button:not(:disabled):active { scale: 0.96; }
   70% { box-shadow: 0 0 0 12px rgb(252 177 49 / 0); }
   100% { box-shadow: 0 0 0 0 rgb(252 177 49 / 0); }
 }
+
+/* Phones: no double-tap zoom or page bounce (the app scrolls inside its own panels); pinch zoom still works. */
+html,
+body {
+  touch-action: manipulation;
+  overscroll-behavior: none;
+}
+
+/* iPhone zooms into any field with text under 16px and stays zoomed; keep fields at 16px on touch screens. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* RingsLoader: each ring draws in, holds while the others join, then erases forward. */
+@keyframes rings-draw {
+  0% { stroke-dashoffset: 102; }
+  20%, 70% { stroke-dashoffset: 0; }
+  85%, 100% { stroke-dashoffset: -102; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [class*='rings-draw'] { animation: none !important; stroke-dashoffset: 0 !important; }
+}

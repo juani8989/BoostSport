@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { mutate } from 'swr'
-import { ArrowDown, Loader2 } from 'lucide-react'
+import { RingsLoader } from '@/components/app/rings-loader'
 import { cn } from '@/lib/utils'
 
 const TRIGGER = 70
@@ -72,11 +72,11 @@ export function PullToRefresh({ target, className }: { target: React.RefObject<H
       className={cn('pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-center', !pull && 'transition-transform')}
       style={{ transform: `translateY(${pull + 24}px)` }}
     >
-      <span className="flex size-10 items-center justify-center rounded-full bg-background/90 shadow-lg backdrop-blur">
+      <span className="flex h-10 items-center justify-center rounded-full bg-background/90 px-3 shadow-lg backdrop-blur">
         {refreshing ? (
-          <Loader2 aria-label="Actualizando" className="size-5 animate-spin text-olympic-blue" />
+          <RingsLoader label="Actualizando" className="w-12" />
         ) : (
-          <ArrowDown aria-label={ready ? 'Soltá para actualizar' : 'Tirá para actualizar'} className={cn('size-5 transition-transform', ready && 'rotate-180 text-olympic-blue')} style={{ opacity: Math.min(1, pull / TRIGGER) }} />
+          <RingsLoader progress={pull / TRIGGER} label={ready ? 'Soltá para actualizar' : 'Tirá para actualizar'} className="w-12" />
         )}
       </span>
     </div>

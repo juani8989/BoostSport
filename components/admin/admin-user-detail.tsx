@@ -1,8 +1,9 @@
 'use client'
 
+import { RingsLoader } from '@/components/app/rings-loader'
 import { useEffect, useState } from 'react'
 import useSWR from 'swr'
-import { BadgeCheck, Braces, CalendarDays, CircleCheck, CircleDashed, Mail, Globe, Handshake, KeyRound, Loader2, LogOut, MapPin, MessageCircle, Newspaper, Pencil, ShieldOff, Trash2, UserCog, X } from 'lucide-react'
+import { BadgeCheck, Braces, CalendarDays, CircleCheck, CircleDashed, Mail, Globe, Handshake, KeyRound, LogOut, MapPin, MessageCircle, Newspaper, Pencil, ShieldOff, Trash2, UserCog, X } from 'lucide-react'
 import {
   adminChangeRole,
   adminDeleteComment,
@@ -90,7 +91,7 @@ export function AdminUserDetail({ userId, initialTab = 'perfil', selfId, onClose
         <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-6">
           {isLoading ? (
             <div className="flex h-40 items-center justify-center">
-              <Loader2 className="size-6 animate-spin text-muted-foreground" aria-label="Cargando usuario" />
+              <RingsLoader className="w-14" label="Cargando usuario" />
             </div>
           ) : !data ? (
             <p className="py-12 text-center text-sm text-muted-foreground">Este usuario ya no existe.</p>

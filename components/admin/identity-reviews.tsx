@@ -92,7 +92,7 @@ function ReviewCard({ review: r, onDone }: { review: IdentityReview; onDone: () 
     const res = await decideIdentity(r.userId, approve, note, elite)
     setPending(null)
     if (!res.ok) return toast(res.error, 'error')
-    toast(!approve ? `Rechazaste la verificación de ${r.name}.` : elite ? `${r.name} quedó verificado como atleta de alto rendimiento.` : `${r.name} quedó verificado.`)
+    toast(!approve ? (res.mailFailed ? `Rechazaste la verificación de ${r.name}, pero no pudimos mandarle el mail.` : `Rechazaste la verificación de ${r.name}. Le mandamos un mail con tu nota.`) : elite ? `${r.name} quedó verificado como atleta de alto rendimiento.` : `${r.name} quedó verificado.`)
     onDone()
   }
 
