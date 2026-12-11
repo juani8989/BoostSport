@@ -1,6 +1,7 @@
 'use server'
 
 import { cleanTraits } from '@/lib/traits'
+import { cleanSoar } from '@/lib/soar'
 import { eq } from 'drizzle-orm'
 import { after } from 'next/server'
 import { auth } from '@/lib/auth'
@@ -48,7 +49,7 @@ export async function registerUser(input: {
   const name = typeof input.name === 'string' ? input.name.trim() : ''
   const { role, identity } = input
   // The tilde azul is only ever set by an admin after reviewing the identity, never by the browser.
-  const profile = input.profile?.kind === 'deportista' ? (({ selfie: _selfie, ...rest }) => ({ ...rest, identityVerified: false, highPerformance: false, traits: cleanTraits(rest.traits) }))(input.profile) : input.profile
+  const profile = input.profile?.kind === 'deportista' ? (({ selfie: _selfie, ...rest }) => ({ ...rest, identityVerified: false, highPerformance: false, traits: cleanTraits(rest.traits), soar: cleanSoar(rest.soar) }))(input.profile) : input.profile
 
   if (!ROLES.includes(role) || !profile || typeof profile !== 'object' || profile.kind !== role) {
     return { ok: false, error: 'Datos de perfil inválidos.' }

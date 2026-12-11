@@ -85,7 +85,7 @@ export function AuthPanel({ role, onClose }: { role: Entry; onClose: () => void 
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="auth-title" className="fixed inset-0 z-50 flex overflow-y-auto bg-olympic-black text-olympic-white animate-in fade-in duration-300">
-      <aside className={cn('hidden w-2/5 max-w-md flex-col justify-end p-10 md:flex', config.bg, config.text)}>
+      <aside className={cn('sticky top-0 hidden h-dvh w-2/5 max-w-md shrink-0 flex-col justify-end self-start p-10 md:flex', config.bg, config.text)}>
         <p className="font-display text-sm font-semibold tracking-[0.3em] opacity-70">¿Quién soy?</p>
         <p className="font-display text-6xl font-semibold leading-none text-balance">{config.label}</p>
         <p className="mt-3 text-lg leading-relaxed opacity-90">{config.tagline}</p>

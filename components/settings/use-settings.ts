@@ -31,7 +31,7 @@ export function useSettings(enabled = true) {
       else current.delete(key)
       mutate({ ...data, settings: { ...data.settings, [list]: [...current] } }, { revalidate: false })
       await setListMember(list, key, on)
-      mutate()
+      await mutate()
     },
     [data, mutate],
   )

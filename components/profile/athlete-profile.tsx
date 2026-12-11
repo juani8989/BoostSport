@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import useSWR, { mutate as globalMutate } from 'swr'
 import { AtSign, BadgeCheck, Bookmark, Building2, Handshake, HandHeart, Heart, LayoutGrid, Loader2, MapPin, Medal, MessageCircle, Plus, Settings2, Share2, Target, Trash2, Trophy, TrendingUp, UserPlus, UserCheck, X } from 'lucide-react'
-import { getAthleteMentions, getAthleteProfile, updateMyAthleteProfile } from '@/app/actions/athlete'
+import { addSoarStory, getAthleteMentions, getAthleteProfile, updateMyAthleteProfile } from '@/app/actions/athlete'
+import { SoarAddRow, SoarCta, SoarSheet, SoarStoryCard, type SoarOrigin } from '@/components/profile/soar'
 import { toggleFollow, toggleReaction } from '@/app/actions/social'
 import { swipe } from '@/app/actions/match'
 import { useNav } from '@/components/app/nav'
@@ -13,6 +14,7 @@ import { AthleteProfileForm } from '@/components/auth/athlete-profile-form'
 import { AddPressSheet, PressMentions } from '@/components/profile/press-mentions'
 import { CreateMenu } from '@/components/profile/create-menu'
 import { LogroSheet } from '@/components/profile/logro-sheet'
+import { PersonMenuButton, PersonMenuSheet } from '@/components/profile/person-menu'
 import { removeVitrinaItem } from '@/app/actions/vitrina'
 import { useCheer } from '@/components/app/cheer'
 import { Composer } from '@/components/home/companeros-feed'
@@ -46,6 +48,10 @@ export function AthleteProfileView({ profileKey, initialPost }: { profileKey: st
   const [openPhoto, setOpenPhoto] = useState<{ src: string; caption: string } | null>(null)
   const [addingPress, setAddingPress] = useState(false)
   const [addingLogro, setAddingLogro] = useState(false)
+  const [personMenu, setPersonMenu] = useState(false)
+  const [soarFrom, setSoarFrom] = useState<SoarOrigin | null>(null)
+  const [soarPending, setSoarPending] = useState(false)
+  const [soarError, setSoarError] = useState<string | null>(null)
   const [composing, setComposing] = useState<DailyKind | null>(null)
   const [cheer, fireCheer] = useCheer()
   const [followList, setFollowList] = useState<FollowTab | null>(null)
@@ -86,6 +92,17 @@ export function AthleteProfileView({ profileKey, initialPost }: { profileKey: st
     globalMutate('matches')
     if (res.matched && res.matchId) nav.openChat(res.matchId)
     else setMatchNote('Le mostramos tu interés. Si te elige, se abre el chat.')
+  }
+
+  async function addSoar(draft: { situation: string; obstacle: string; actions: string; result: string }) {
+    setSoarPending(true)
+    setSoarError(null)
+    const res = await addSoarStory(draft)
+    setSoarPending(false)
+    if (!res.ok) return setSoarError(res.error)
+    setSoarFrom(null)
+    mutate()
+    router.refresh()
   }
 
   async function save(next: AthleteProfile) {
@@ -165,7 +182,7 @@ export function AthleteProfileView({ profileKey, initialPost }: { profileKey: st
           bio={{ goal: goals[0], summary: p.summary }}
           onList={setFollowList}
           onSection={setSection}
-          counts={{ logros: achievements.length + (p.vitrina?.length ?? 0), metas: goals.length, prensa: mentionCount }}
+          counts={{ logros: achievements.length + (p.vitrina?.length ?? 0) + (p.soar?.length ?? 0), metas: goals.length, prensa: mentionCount }}
         />
 
         <div className="relative -mt-20 hidden items-end gap-6 px-10 md:mx-auto md:flex md:w-full md:max-w-[975px]">
@@ -276,6 +293,7 @@ export function AthleteProfileView({ profileKey, initialPost }: { profileKey: st
                     {data.matchId ? 'Mensaje' : nav.role === 'evento' ? 'Invitar' : 'Match'}
                   </button>
                 ) : null}
+                {nav.role !== 'invitado' ? <PersonMenuButton name={data.party.name} onOpen={() => setPersonMenu(true)} /> : null}
               </>
             )}
           </div>
@@ -437,6 +455,13 @@ export function AthleteProfileView({ profileKey, initialPost }: { profileKey: st
 
         {section === 'logros' ? (
           <div className="flex flex-col gap-5">
+            {p.soar?.length || data.isMe ? (
+              <section className="flex flex-col gap-2">
+                <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Historias de superación</h2>
+                {p.soar?.map((story) => <SoarStoryCard key={story.id} story={story} />)}
+                {data.isMe ? (p.soar?.length ? <SoarAddRow onAdd={setSoarFrom} /> : <SoarCta onOpen={setSoarFrom} note="Opcional · Se va a ver acá, en tus Logros, y la leen sponsors e instituciones" />) : null}
+              </section>
+            ) : null}
             {p.vitrina?.length || data.isMe ? (
               <section className="flex flex-col gap-2">
                 <div className="flex items-center justify-between">
@@ -520,6 +545,8 @@ export function AthleteProfileView({ profileKey, initialPost }: { profileKey: st
           onPosted={() => (mutate(), globalMutate('companeros'), globalMutate((key) => Array.isArray(key) && key[0] === 'profile-posts'))}
         />
       ) : null}
+      {personMenu ? <PersonMenuSheet personKey={profileKey} name={data.party.name} onClose={() => setPersonMenu(false)} /> : null}
+      {soarFrom ? <SoarSheet origin={soarFrom} pending={soarPending} error={soarError} onCancel={() => (setSoarFrom(null), setSoarError(null))} onDone={addSoar} /> : null}
       {addingLogro ? <LogroSheet onClose={() => setAddingLogro(false)} onAdded={() => (mutate(), globalMutate('vitrina'), setSection('logros'))} /> : null}
       {sharingProfile ? (
         <ShareSheet

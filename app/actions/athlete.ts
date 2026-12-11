@@ -8,6 +8,7 @@ import { describeParties, getViewer, requireViewer, userKey, type Party } from '
 import { seedAthleteFromKey, seedAthleteKey, seedDaily } from '@/lib/catalog'
 import { rutaPosts, vitrinaPosts } from '@/lib/data'
 import { cleanTraits } from '@/lib/traits'
+import { cleanSoar, SOAR_MAX_STORIES, type SoarStory } from '@/lib/soar'
 import type { AthleteProfile, PressKind, PressLink } from '@/lib/profile-types'
 import { assertPublicUrl, previewLink, searchMedia } from '@/lib/press'
 import type { OfferMeta } from '@/app/actions/match'
@@ -193,22 +194,17 @@ export async function getAthleteProfile(key: string): Promise<PublicAthlete | nu
   if (!base.isMe && viewer && settings.blocked.includes(viewer.key)) return null
 
   // Privacy choices stored in user_settings. The owner always sees everything.
-  const restricted = !base.isMe && settings.privacy.privateAccount && !base.following
+  // Every account is public: only blocking hides a profile.
   const profile = base.isMe
     ? rawProfile
     : {
         ...rawProfile,
         age: settings.privacy.showAge ? rawProfile.age : '',
         socials: settings.privacy.showSocials ? rawProfile.socials : { instagram: '', tiktok: '', x: '', youtube: '' },
-        goals: restricted ? '' : rawProfile.goals,
-        achievements: restricted ? '' : rawProfile.achievements,
-        timeline: restricted ? [] : rawProfile.timeline,
-        gallery: restricted ? [] : rawProfile.gallery,
-        press: restricted ? [] : rawProfile.press,
         pressHidden: undefined,
       }
   const archived = new Set(base.isMe ? [] : settings.archived)
-  const myPosts = restricted ? [] : owner.rows.filter((p) => !archived.has(`post:${p.id}`))
+  const myPosts = owner.rows.filter((p) => !archived.has(`post:${p.id}`))
   const visible = new Set(myPosts.map((p) => `post:${p.id}`))
   const likesBy = new Map<string, number>()
   let postApoyos = 0
@@ -223,7 +219,7 @@ export async function getAthleteProfile(key: string): Promise<PublicAthlete | nu
     stats: {
       posts: myPosts.length,
       followers: base.isMe || settings.privacy.showFollowersCount ? Number(followerRow[0]?.n ?? 0) : -1,
-      following: base.isMe || (settings.privacy.showFollowersCount && !restricted) ? followsOut : -1,
+      following: base.isMe || settings.privacy.showFollowersCount ? followsOut : -1,
       likes: [...likesBy.values()].reduce((a, b) => a + b, 0),
       apoyos: postApoyos + athleteSupport,
     },
@@ -242,18 +238,15 @@ export async function getAthleteMentions(key: string): Promise<{ mentions: Profi
   if (seed) return { mentions: await findMentions(targetKey, seed.name, seed.handle), news: [] }
 
   const userId = targetKey.slice(5)
-  const [[row], settings, parties, followingRow] = await Promise.all([
+  const [[row], settings, parties] = await Promise.all([
     db.select({ data: profiles.data }).from(profiles).where(eq(profiles.userId, userId)).limit(1),
     getSettings(userId),
     describeParties([targetKey]),
-    viewer ? db.select({ t: follows.targetId }).from(follows).where(and(eq(follows.followerId, viewer.id), eq(follows.targetId, targetKey))).limit(1) : Promise.resolve([]),
   ])
   const party = parties.get(targetKey)
   if (!row || !party) return { mentions: [], news: [] }
   const isMe = viewer?.key === targetKey
   if (!isMe && viewer && settings.blocked.includes(viewer.key)) return { mentions: [], news: [] }
-  const restricted = !isMe && settings.privacy.privateAccount && !followingRow.length
-  if (restricted) return { mentions: [], news: [] }
   const profile = row.data as AthleteProfile
   const [mentions, news] = await Promise.all([
     // "Menciones y etiquetas: Nadie" in Configuración hides them from the profile.
@@ -285,6 +278,7 @@ export async function updateMyAthleteProfile(next: AthleteProfile): Promise<Resu
     nicknames: [...new Set((Array.isArray(next.nicknames) ? next.nicknames : []).map((n) => String(n).trim().slice(0, 40)).filter(Boolean))].slice(0, 8),
     club: typeof next.club === 'string' ? next.club.trim().slice(0, 80) : undefined,
     traits: cleanTraits(next.traits),
+    soar: cleanSoar(next.soar),
   }
   if (JSON.stringify(merged).length > 3_000_000) return { ok: false, error: 'El perfil es demasiado grande.' }
   await db.update(profiles).set({ data: merged, updatedAt: new Date() }).where(eq(profiles.userId, viewer.id))
@@ -365,6 +359,16 @@ export async function addPressLink(input: PressLink): Promise<Result> {
   return { ok: true }
 }
 
+/** Adds a new "historia de superación" from the athlete's own profile. */
+export async function addSoarStory(input: Omit<SoarStory, 'id' | 'createdAt'>): Promise<Result> {
+  const { viewer, profile } = await requireAthlete()
+  const [story] = cleanSoar([input])
+  if (!story) return { ok: false, error: 'Completá las 4 letras.' }
+  if ((profile.soar ?? []).length >= SOAR_MAX_STORIES) return { ok: false, error: `Podés contar hasta ${SOAR_MAX_STORIES} historias.` }
+  await saveAthlete(viewer.id, { ...profile, soar: [story, ...(profile.soar ?? [])] })
+  return { ok: true }
+}
+
 export async function removePressLink(url: string): Promise<Result> {
   const { viewer, profile } = await requireAthlete()
   await saveAthlete(viewer.id, { ...profile, press: (profile.press ?? []).filter((p) => p.url !== url) })
@@ -390,14 +394,11 @@ export async function getFollowList(key: string, which: 'seguidores' | 'seguidos
   const isMe = viewer?.key === targetKey
   const userId = targetKey.startsWith('user:') ? targetKey.slice(5) : null
 
-  // Same privacy rules as the profile: blocked people, private accounts and a hidden follower count.
+  // Same privacy rules as the profile: blocked people and a hidden follower count.
   if (userId && !isMe) {
-    const [settings, followingRow] = await Promise.all([
-      getSettings(userId),
-      viewer ? db.select({ t: follows.targetId }).from(follows).where(and(eq(follows.followerId, viewer.id), eq(follows.targetId, targetKey))).limit(1) : Promise.resolve([]),
-    ])
+    const settings = await getSettings(userId)
     if (viewer && settings.blocked.includes(viewer.key)) return { hidden: true, people: [] }
-    if ((settings.privacy.privateAccount && !followingRow.length) || !settings.privacy.showFollowersCount) return { hidden: true, people: [] }
+    if (!settings.privacy.showFollowersCount) return { hidden: true, people: [] }
   }
 
   // Seed athletes don't follow anyone; their real followers still show.

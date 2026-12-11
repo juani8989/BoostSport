@@ -7,6 +7,7 @@ import { disciplines, needOptions } from '@/lib/roles'
 import { Field, FormError, TextareaField, focusFirstError, missingMessage } from '@/components/auth/field'
 import { ImageInput } from '@/components/profile/org-profile-form'
 import { cn } from '@/lib/utils'
+import { SoarField } from '@/components/profile/soar'
 import { TraitPicker } from '@/components/profile/trait-picker'
 
 const labels: Record<string, string> = { age: 'Edad', discipline: 'Disciplina', goals: 'Objetivos', achievements: 'Logros', needs: 'Qué necesitás' }
@@ -98,6 +99,7 @@ export function AthleteProfileForm({
 
       <TextareaField label="Objetivos" placeholder="Ej: clasificar al Panamericano 2027" value={p.goals} onChange={text('goals')} error={errors.goals} />
       <TextareaField label="Logros" hint="Uno por línea" value={p.achievements} onChange={text('achievements')} error={errors.achievements} />
+      <SoarField value={p.soar ?? []} onChange={(v) => set('soar', v)} />
       <TextareaField label="Reconocimientos" hint="Premios, becas, distinciones. Uno por línea" value={p.recognitions} onChange={text('recognitions')} />
       <Field label="Estudios" placeholder="Ej: Profesorado de Educación Física (en curso)" value={p.studies} onChange={text('studies')} />
 

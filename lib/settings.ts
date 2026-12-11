@@ -19,7 +19,6 @@ export type NotificationKey =
 
 export type Settings = {
   privacy: {
-    privateAccount: boolean
     showInMatch: boolean
     showInSearch: boolean
     showInAiScout: boolean
@@ -104,7 +103,6 @@ const allOn = (on: boolean): Record<NotificationKey, boolean> => ({
 
 export const DEFAULT_SETTINGS: Settings = {
   privacy: {
-    privateAccount: false,
     showInMatch: true,
     showInSearch: true,
     showInAiScout: true,

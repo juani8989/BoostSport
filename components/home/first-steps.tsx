@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { BadgeCheck, CalendarDays, Check, ChevronDown, FileSignature, ImagePlus, PenLine, Smile, Sparkles, Target, Trophy, UserPlus, X } from 'lucide-react'
+import { BadgeCheck, CalendarDays, Check, ChevronDown, FileSignature, Flame, ImagePlus, PenLine, Smile, Sparkles, Target, Trophy, UserPlus, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { Account } from '@/lib/profile-types'
 import type { MainTab } from '@/components/app/nav'
@@ -28,6 +28,7 @@ function tasksFor(account: Account, stepsDone: string[]): Task[] {
       { id: 'photo', icon: ImagePlus, label: 'Subí tu foto de perfil', done: !!p.photo, go: 'perfil' },
       { id: 'summary', icon: PenLine, label: 'Contá quién sos en tu resumen', done: !!p.summary?.trim(), go: 'perfil' },
       { id: 'traits', icon: Smile, label: 'Elegí cómo sos (lo ven los eventos)', done: !!p.traits?.length, go: 'perfil' },
+      { id: 'soar', icon: Flame, label: 'Contá tu historia de superación', done: !!p.soar?.length, go: 'perfil' },
       { id: 'apply', icon: Trophy, label: 'Postulate a un desafío (en Sponsors)', done: did('apply'), go: 'inicio' },
     ]
   if (p.kind === 'empresa')
