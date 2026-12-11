@@ -1,6 +1,6 @@
 'use client'
 
-import { RingsLoader } from '@/components/app/rings-loader'
+import { ScreenLoader } from '@/components/app/rings-loader'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import useSWR, { mutate as globalMutate } from 'swr'
@@ -60,9 +60,7 @@ export function AthleteProfileView({ profileKey, initialPost }: { profileKey: st
 
   if (isLoading) {
     return (
-      <div className="flex h-full items-center justify-center">
-        <RingsLoader className="w-14" label="Cargando perfil" />
-      </div>
+      <ScreenLoader label="Cargando perfil" />
     )
   }
   if (!data) return <p className="p-8 text-center text-sm text-muted-foreground">No encontramos este perfil.</p>

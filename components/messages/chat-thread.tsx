@@ -1,6 +1,6 @@
 'use client'
 
-import { RingsLoader } from '@/components/app/rings-loader'
+import { ScreenLoader } from '@/components/app/rings-loader'
 import { useEffect, useRef, useState } from 'react'
 import useSWR, { mutate as globalMutate } from 'swr'
 import { ArrowLeft, Check, FileSignature, Handshake, Send, X } from 'lucide-react'
@@ -85,7 +85,7 @@ export function ChatThread({ matchId, focusMessageId, startOffer, onBack }: { ma
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4 md:px-8">
-        {isLoading ? <RingsLoader className="mx-auto w-14" label="Cargando conversación" /> : null}
+        {isLoading ? <ScreenLoader label="Cargando conversación" /> : null}
         {data === null ? <p className="text-center text-sm text-muted-foreground">No encontramos esta conversación.</p> : null}
         {data?.messages.map((m) => (
           <div key={m.id} id={`msg-${m.id}`} className={cn('-mx-2 flex flex-col rounded-2xl px-2 transition-colors duration-700', highlight === m.id && 'bg-olympic-yellow/25')}>

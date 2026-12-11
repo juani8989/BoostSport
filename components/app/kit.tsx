@@ -1,5 +1,6 @@
 'use client'
 
+import { ScreenLoader } from '@/components/app/rings-loader'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, X } from 'lucide-react'
 import type { Party } from '@/lib/viewer'
@@ -121,28 +122,5 @@ export function isComposing(e: React.KeyboardEvent) {
 
 /** Placeholder for a full-screen feed post while it loads: the shapes of a post, gently pulsing. */
 export function FeedSkeleton({ label = 'Cargando publicaciones' }: { label?: string }) {
-  return (
-    <div role="status" aria-label={label} className="relative h-full w-full shrink-0 snap-start overflow-hidden bg-secondary/40">
-      <div className="absolute inset-0 animate-pulse bg-gradient-to-t from-background via-secondary/30 to-secondary/60 motion-reduce:animate-none" />
-      <div className="relative flex h-full items-end gap-3 px-4 pb-24 pt-36 md:px-8">
-        <div className="flex min-w-0 flex-1 flex-col gap-3 md:max-w-md">
-          <div className="flex items-center gap-2">
-            <span className="size-9 animate-pulse rounded-full bg-muted-foreground/25" />
-            <span className="flex flex-col gap-1.5">
-              <span className="h-3 w-28 animate-pulse rounded-full bg-muted-foreground/25" />
-              <span className="h-2.5 w-40 animate-pulse rounded-full bg-muted-foreground/20" />
-            </span>
-          </div>
-          <span className="h-5 w-16 animate-pulse rounded-full bg-muted-foreground/25" />
-          <span className="h-3 w-full animate-pulse rounded-full bg-muted-foreground/20" />
-          <span className="h-3 w-4/5 animate-pulse rounded-full bg-muted-foreground/20" />
-        </div>
-        <div className="flex shrink-0 flex-col items-center gap-4 md:hidden">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <span key={i} className="size-11 animate-pulse rounded-full bg-muted-foreground/20" style={{ animationDelay: `${i * 80}ms` }} />
-          ))}
-        </div>
-      </div>
-    </div>
-  )
+  return <ScreenLoader label={label} className="shrink-0 snap-start" />
 }

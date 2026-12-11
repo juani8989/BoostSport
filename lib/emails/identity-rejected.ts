@@ -18,10 +18,10 @@ export function identityRejectedMessage({ name, note, appUrl }: { name: string; 
         </td></tr>
         <tr><td style="padding:0 32px 8px;">
           <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#a3a3a3;">
-            Para que tu perfil quede verificado, vas a tener que hacer la registración de nuevo, teniendo en cuenta lo de arriba. Una selfie con buena luz y la cara bien de frente ayuda un montón.
+            Para que tu perfil quede verificado, entrá a BoostSport y andá a Configuración → Verificación: ahí te sacás otra selfie, teniendo en cuenta lo de arriba, y la revisamos de nuevo. No perdés nada de lo que ya cargaste. Una selfie con buena luz y la cara bien de frente ayuda un montón.
           </p>
         </td></tr>
-        <tr><td style="padding:0 32px 0;">${emailButton(appUrl, 'Registrarme de nuevo')}</td></tr>
+        <tr><td style="padding:0 32px 0;">${emailButton(appUrl, 'Sacarme otra selfie')}</td></tr>
         <tr><td style="padding:16px 32px 32px;">
           <p style="margin:0;font-size:12px;line-height:1.6;color:#525252;">¿Dudas? Respondé este mail y te damos una mano. ¡Te esperamos!</p>
         </td></tr>`,
@@ -34,11 +34,11 @@ Revisamos tu registro con mucha atención, pero esta vez no pudimos comprobar tu
 Por qué:
 ${note}
 
-Para que tu perfil quede verificado, vas a tener que hacer la registración de nuevo, teniendo en cuenta lo de arriba. Una selfie con buena luz y la cara bien de frente ayuda un montón.
+Para que tu perfil quede verificado, entrá a BoostSport y andá a Configuración → Verificación: ahí te sacás otra selfie, teniendo en cuenta lo de arriba, y la revisamos de nuevo. No perdés nada de lo que ya cargaste. Una selfie con buena luz y la cara bien de frente ayuda un montón.
 
-Registrate de nuevo en ${appUrl}
+Entrá en ${appUrl}
 
 ¿Dudas? Respondé este mail y te damos una mano. ¡Te esperamos!`
 
-  return { subject: 'Tu verificación en BoostSport: hay que hacerla de nuevo', html, text }
+  return { subject: 'Tu verificación en BoostSport: falta una selfie nueva', html, text }
 }

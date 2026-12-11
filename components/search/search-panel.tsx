@@ -1,5 +1,6 @@
 'use client'
 
+import { ScreenLoader } from '@/components/app/rings-loader'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
 import { ArrowLeft, CalendarDays, ExternalLink, Loader2, MapPin, Newspaper, Search, Sparkles, TrendingUp, X } from 'lucide-react'
@@ -179,7 +180,8 @@ export function SearchPanel() {
         ) : null}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto pb-28 md:pb-8">
+      <div className="relative min-h-0 flex-1 overflow-y-auto pb-28 md:pb-8">
+        {query && isLoading ? <ScreenLoader overlay label="Buscando" /> : null}
         <div className={cn('mx-auto w-full px-4 md:px-8', query || searching ? 'max-w-2xl' : 'max-w-[975px]')}>
           {!query && !searching ? (
             <Explore explore={explore} onPerson={openPerson} onPost={openPost} />
@@ -334,9 +336,7 @@ export function SearchPanel() {
 function Explore({ explore, onPerson, onPost }: { explore?: SearchExplore; onPerson: (p: SearchPerson) => void; onPost: (p: SearchPost) => void }) {
   if (!explore) {
     return (
-      <div className="flex justify-center py-10">
-        <Loader2 aria-label="Cargando" className="size-5 animate-spin text-muted-foreground" />
-      </div>
+      <ScreenLoader label="Cargando" />
     )
   }
   return (
@@ -346,7 +346,7 @@ function Explore({ explore, onPerson, onPost }: { explore?: SearchExplore; onPer
           <h2 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
             <Sparkles className="size-3.5" /> Podría interesarte
           </h2>
-          <ul className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0">
+          <ul className="-mx-4 flex gap-4 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:px-1">
             {explore.suggested.map((p) => (
               <li key={p.key} className="w-20 shrink-0">
                 <button type="button" onClick={() => onPerson(p)} className="flex w-full flex-col items-center gap-1.5 text-center">

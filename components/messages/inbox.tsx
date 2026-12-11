@@ -1,6 +1,6 @@
 'use client'
 
-import { RingsLoader } from '@/components/app/rings-loader'
+import { ScreenLoader } from '@/components/app/rings-loader'
 import { useDeferredValue, useState } from 'react'
 import useSWR from 'swr'
 import { Handshake, Loader2, MessageCircle, Search, SquarePen, X } from 'lucide-react'
@@ -67,7 +67,7 @@ export function Inbox({ activeId, onOpen }: { activeId: number | null; onOpen: (
         {searching ? (
           <SearchResults q={q} chats={data ?? []} activeId={activeId} onOpen={onOpen} />
         ) : isLoading ? (
-          <RingsLoader className="mx-auto mt-10 w-14" label="Cargando mensajes" />
+          <ScreenLoader label="Cargando mensajes" />
         ) : !data?.length ? (
           <div className="mt-10 flex flex-col items-center gap-3 text-center">
             <MessageCircle className="size-8 text-olympic-blue" />
