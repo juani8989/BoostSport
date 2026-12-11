@@ -302,3 +302,9 @@
 
 /* Every button gives a little under the finger. */
 button:not(:disabled):active { scale: 0.96; }
+
+@keyframes soar-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(252 177 49 / 0.4); }
+  70% { box-shadow: 0 0 0 12px rgb(252 177 49 / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(252 177 49 / 0); }
+}

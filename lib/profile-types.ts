@@ -1,3 +1,4 @@
+import type { SoarStory } from '@/lib/soar'
 export type Role = 'deportista' | 'empresa' | 'evento'
 
 export const ROLES: Role[] = ['deportista', 'empresa', 'evento']
@@ -36,6 +37,8 @@ export type AthleteProfile = {
   club?: string
   /** "Cómo soy": ids from lib/traits. */
   traits?: string[]
+  /** "Historias de superación" (SOAR), newest first. */
+  soar?: SoarStory[]
   age: string
   goals: string
   achievements: string

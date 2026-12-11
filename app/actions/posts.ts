@@ -81,11 +81,9 @@ export async function getProfilePosts(profileKey: string): Promise<ViewerPost[]>
     const rows = allRows.filter((p) => !archived.has(`post:${p.id}`))
     base = rows.map((p) => ({ id: `post:${p.id}`, kind: p.kind as DailyKind, body: p.body, image: postImageSrc(p.id, p.mediaUrl), createdAt: p.createdAt.toISOString(), baseLikes: 0, baseComments: 0, audio: null }))
     // The photos uploaded to the profile (not the press ones, which carry a credit) come after
-    // the posts, so the viewer goes through everything the grid shows. Same privacy as the profile.
-    const following = viewer ? (await db.select({ t: follows.targetId }).from(follows).where(and(eq(follows.followerId, viewer.id), eq(follows.targetId, key))).limit(1)).length > 0 : false
-    const restricted = !isMe && settings.privacy.privateAccount && !following
+    // the posts, so the viewer goes through everything the grid shows. Every account is public.
     const profile = profileRow?.data as AthleteProfile | undefined
-    if (profile?.kind === 'deportista' && !restricted) {
+    if (profile?.kind === 'deportista') {
       for (const photo of profile.gallery ?? []) {
         if (photo.credit || !photo.src) continue
         base.push({ id: galleryPhotoId(key, photo.src), kind: 'diario', body: photo.caption ?? '', image: photo.src, createdAt: profileRow.createdAt.toISOString(), baseLikes: 0, baseComments: 0, audio: null })

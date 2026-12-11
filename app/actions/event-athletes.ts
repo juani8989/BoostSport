@@ -113,13 +113,10 @@ export async function getEventAthletes(query: string): Promise<EventAthlete[]> {
     const p = profileBy.get(id)
     const st = settingsBy.get(id)
     const archived = new Set(st?.archived ?? [])
-    // Private accounts keep their posts to their followers.
-    const best = st?.privacy.privateAccount
-      ? undefined
-      : postRows
-          .filter((r) => r.userId === id && !archived.has(`post:${r.id}`))
-          .map((r) => ({ r, likes: likesBy.get(`post:${r.id}`) ?? 0 }))
-          .sort((a, b) => b.likes - a.likes || b.r.id - a.r.id)[0]
+    const best = postRows
+      .filter((r) => r.userId === id && !archived.has(`post:${r.id}`))
+      .map((r) => ({ r, likes: likesBy.get(`post:${r.id}`) ?? 0 }))
+      .sort((a, b) => b.likes - a.likes || b.r.id - a.r.id)[0]
     return {
       ...c,
       traits: cleanTraits(p?.traits),
