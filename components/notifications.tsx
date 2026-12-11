@@ -1,6 +1,6 @@
 'use client'
 
-import { RingsLoader } from '@/components/app/rings-loader'
+import { ScreenLoader } from '@/components/app/rings-loader'
 import { useCallback, useEffect, useState } from 'react'
 import useSWR from 'swr'
 import { ArrowLeft, BadgeCheck, BadgeDollarSign, Bell, BriefcaseBusiness, Gift, HandHeart, Handshake, Heart, MessageCircle, Repeat2, Sparkles, UserPlus, X, XCircle } from 'lucide-react'
@@ -156,7 +156,7 @@ export function NotificationsPanel({ onClose }: { onClose: () => void }) {
 
       <div className="flex-1 overflow-y-auto pb-10">
         {paused ? <p className="mx-4 mt-3 rounded-xl bg-secondary px-4 py-3 text-xs text-muted-foreground">Tenés las notificaciones en pausa: no te avisamos, pero acá las ves igual.</p> : null}
-        {!loaded ? <RingsLoader className="mx-auto my-12 w-14" label="Cargando notificaciones" /> : null}
+        {!loaded ? <ScreenLoader label="Cargando notificaciones" /> : null}
         {loaded && !visible.length ? (
           <div className="flex flex-col items-center gap-2 px-8 py-16 text-center">
             <Bell className="size-10 text-muted-foreground" strokeWidth={1.5} />

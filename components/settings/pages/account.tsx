@@ -6,6 +6,8 @@ import { BadgeCheck, Download, KeyRound, Laptop, Mail, MonitorSmartphone, Shield
 import { authClient } from '@/lib/auth-client'
 import { signOut } from '@/lib/auth-store'
 import { closeSession, deleteMyAccount, exportMyData, getMySessions } from '@/app/actions/settings'
+import { getMyIdentityReview, resubmitIdentity } from '@/app/actions/identity'
+import { SelfieCapture } from '@/components/auth/selfie-capture'
 import { PartyAvatar } from '@/components/app/kit'
 import { useSettings } from '@/components/settings/use-settings'
 import { Empty, Field, Intro, Loading, Notice, Page, PrimaryButton, Row, Section, dateLabel, inputClass } from '@/components/settings/ui'
@@ -302,6 +304,7 @@ export function VerificationPage({ back }: PageProps) {
           <Row key={s.label} icon={s.done ? BadgeCheck : ShieldCheck} label={s.label} value={s.done ? 'Listo' : 'Pendiente'} />
         ))}
       </Section>
+      {account.role === 'deportista' && !account.identityVerified ? <RetryIdentity /> : null}
       {account.missing.length ? (
         <Section title="Te falta completar">
           {account.missing.map((m) => (
@@ -312,5 +315,45 @@ export function VerificationPage({ back }: PageProps) {
         <Empty icon={BadgeCheck} title="¡Todo completo!">Tu perfil tiene todo lo que buscan las marcas.</Empty>
       )}
     </Page>
+  )
+}
+
+/** A rejected athlete reads why and sends a new selfie, without registering again. */
+function RetryIdentity() {
+  const { data: review, mutate } = useSWR('my-identity-review', () => getMyIdentityReview())
+  const [open, setOpen] = useState(false)
+  const [selfie, setSelfie] = useState('')
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  if (!review) return null
+  if (review.status === 'pendiente') return <Notice>Estamos revisando tu selfie. Te avisamos apenas quede lista.</Notice>
+  if (review.status !== 'rechazada') return null
+
+  async function send() {
+    setPending(true)
+    setError('')
+    const res = await resubmitIdentity(selfie)
+    setPending(false)
+    if (!res.ok) return setError(res.error)
+    setOpen(false)
+    mutate()
+  }
+
+  return (
+    <Section title="Volvé a verificarte">
+      <div className="flex flex-col gap-3 px-4 py-3">
+        <p className="text-sm text-muted-foreground">No pudimos comprobar tu identidad la última vez. Esto nos dijeron:</p>
+        {review.note ? <p className="rounded-xl border-l-2 border-olympic-yellow bg-secondary/50 px-3 py-2 text-sm">{review.note}</p> : null}
+        {open ? (
+          <>
+            <SelfieCapture onCapture={setSelfie} />
+            {error ? <Notice tone="error">{error}</Notice> : null}
+            <PrimaryButton onClick={send} disabled={!selfie} pending={pending}>Enviar selfie</PrimaryButton>
+          </>
+        ) : (
+          <PrimaryButton onClick={() => setOpen(true)}>Sacarme otra selfie</PrimaryButton>
+        )}
+      </div>
+    </Section>
   )
 }

@@ -11,7 +11,6 @@ import { EventAthletesFeed } from '@/components/event/event-athletes-feed'
 import { EventBrandsFeed } from '@/components/event/event-brands-feed'
 import { cn } from '@/lib/utils'
 import { FeedArrows } from '@/components/app/feed-arrows'
-import { PullToRefresh } from '@/components/app/pull-to-refresh'
 
 type Segment = 'companeros' | 'empresas' | 'eventos' | 'deportistas' | 'marcas'
 
@@ -105,7 +104,6 @@ export function HomeFeed() {
       {isEventList ? (
         <div ref={list} key={segment} className={cn('h-full overflow-y-auto px-4 pb-28 [scrollbar-width:none] transition-[padding]', hint.show ? 'pt-36' : 'pt-28')}>
           {segment === 'deportistas' ? <EventAthletesFeed /> : <EventBrandsFeed />}
-          <PullToRefresh key={`pull-${segment}`} target={list} />
         </div>
       ) : (
         <>
@@ -113,7 +111,6 @@ export function HomeFeed() {
             {showVitrina ? <VitrinaFeed /> : segment === 'companeros' ? <CompanerosFeed /> : segment === 'empresas' ? <EmpresasFeed /> : <EventosFeed />}
           </div>
           <FeedArrows key={`arrows-${segment}-${showVitrina}`} target={scroller} className="right-4 top-44" />
-          <PullToRefresh key={`pull-${segment}-${showVitrina}`} target={scroller} />
         </>
       )}
     </div>

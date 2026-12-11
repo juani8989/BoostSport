@@ -1,5 +1,7 @@
 'use client'
 
+import { OpeningSplash } from '@/components/app/rings-loader'
+import { PullToRefresh } from '@/components/app/pull-to-refresh'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Bell, Handshake, House, LogOut, Menu, MessageCircle, Search, UserRound } from 'lucide-react'
 import { signOut, type Account, type Role } from '@/lib/auth-store'
@@ -78,6 +80,7 @@ function MeAvatar({ src, name, active, className }: { src?: string; name: string
 }
 
 export function AppShell({ viewer }: { viewer: Viewer }) {
+  const screen = useRef<HTMLDivElement>(null)
   const { pushNotification } = useAppStore()
   const [tab, setTab] = useState<MainTab>('inicio')
   const [profileKey, setProfileKey] = useState<string | null>(null)
@@ -210,6 +213,7 @@ export function AppShell({ viewer }: { viewer: Viewer }) {
         <div className="flex w-full min-w-0 justify-center md:flex-1 md:bg-secondary/40">
         {/* On computers this is a centered content column; on phones it fills the screen as before. */}
         <div
+          ref={screen}
           className={cn(
             'relative h-dvh w-full overflow-hidden bg-background',
             // Feeds use the whole screen on computers; profile, messages and Match stay in a readable column.
@@ -218,6 +222,8 @@ export function AppShell({ viewer }: { viewer: Viewer }) {
           )}
         >
           <BrandLine className="absolute inset-x-0 top-0 z-40" />
+          <PullToRefresh target={screen} />
+          <OpeningSplash root={screen} />
           <header className="pointer-events-none absolute inset-x-0 top-0.5 z-30 flex md:hidden items-center justify-between gap-2 bg-gradient-to-b from-background/90 to-transparent px-4 pb-6 pt-4">
             <RefreshLogo className="pointer-events-auto" />
             <div className="pointer-events-auto flex items-center gap-2">

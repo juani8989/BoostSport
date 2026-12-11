@@ -1,3 +1,6 @@
+'use client'
+
+import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 
 // Five interlaced rings that draw themselves one after another, then erase and start again.
@@ -74,5 +77,50 @@ export function RingsLoader({ progress, label = 'Cargando', className }: { progr
         </g>
       ))}
     </svg>
+  )
+}
+
+/**
+ * The rings, medium size, in the middle of the screen while it loads. `overlay` lays them over
+ * what is already there, dimmed (search results on their way).
+ */
+export function ScreenLoader({ label = 'Cargando', overlay, className }: { label?: string; overlay?: boolean; className?: string }) {
+  return (
+    <div
+      role="status"
+      data-screen-loader={overlay ? undefined : ''}
+      className={cn(
+        'flex items-center justify-center',
+        overlay ? 'absolute inset-0 z-20 bg-background/75 backdrop-blur-[2px] animate-in fade-in duration-200' : 'h-full min-h-[50dvh] w-full',
+        className,
+      )}
+    >
+      <RingsLoader label={label} className="w-24" />
+    </div>
+  )
+}
+
+/**
+ * Opening the app: only the rings in the middle until the first screen has loaded (no screen
+ * loader left inside `root`), so the whole screen appears at once. Never longer than 8 seconds.
+ */
+export function OpeningSplash({ root }: { root: React.RefObject<HTMLElement | null> }) {
+  const [show, setShow] = useState(true)
+  useEffect(() => {
+    const started = Date.now()
+    const id = setInterval(() => {
+      const loading = root.current?.querySelector('[data-screen-loader]')
+      if ((!loading && Date.now() - started > 400) || Date.now() - started > 8000) {
+        setShow(false)
+        clearInterval(id)
+      }
+    }, 100)
+    return () => clearInterval(id)
+  }, [root])
+  if (!show) return null
+  return (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-background">
+      <RingsLoader label="Abriendo BoostSport" className="w-28" />
+    </div>
   )
 }

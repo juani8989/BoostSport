@@ -1,6 +1,6 @@
 'use client'
 
-import { RingsLoader } from '@/components/app/rings-loader'
+import { ScreenLoader } from '@/components/app/rings-loader'
 import { forwardRef, memo, useCallback, useEffect, useRef, useState } from 'react'
 import useSWR, { mutate as globalMutate } from 'swr'
 import { Heart, Info, Loader2, MessageCircle, RotateCcw, Sparkles, X } from 'lucide-react'
@@ -168,11 +168,10 @@ export function MatchDeck() {
         </div>
       ) : null}
 
-      <div className="relative min-h-0 flex-1">
+      {/* Cards swipe sideways: a pull here would fight the swipe, so Match refreshes from the top edge. */}
+      <div data-no-pull className="relative min-h-0 flex-1">
         {isLoading ? (
-          <div className="flex h-full items-center justify-center">
-            <RingsLoader className="w-14" label="Cargando perfiles" />
-          </div>
+          <ScreenLoader label="Cargando perfiles" />
         ) : !card ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-border text-center animate-in fade-in zoom-in-95 duration-300">
             <Sparkles className="size-8 text-olympic-yellow" />

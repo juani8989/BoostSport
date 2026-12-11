@@ -4,6 +4,9 @@ import { desc, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { identityReviews, profiles, user } from '@/lib/db/schema'
 import { requireAdmin } from '@/lib/admin'
+import { after } from 'next/server'
+import { getViewer } from '@/lib/viewer'
+import { runIdentityCheck } from '@/lib/identity-check'
 import type { AiCheck } from '@/lib/identity-check'
 import type { AthleteProfile } from '@/lib/profile-types'
 import { sendEmail } from '@/lib/email'
@@ -111,4 +114,34 @@ export async function decideIdentity(userId: string, approve: boolean, note = ''
     console.error('[identity] rejection mail failed', error)
     return { ok: true, mailFailed: true }
   }
+}
+
+/** The signed-in athlete's own check: whether it's pending or was rejected, and the admin's note. */
+export async function getMyIdentityReview(): Promise<{ status: IdentityStatus; note: string | null } | null> {
+  const viewer = await getViewer()
+  if (!viewer || viewer.role !== 'deportista') return null
+  const [row] = await db.select({ status: identityReviews.status, note: identityReviews.note }).from(identityReviews).where(eq(identityReviews.userId, viewer.id)).limit(1)
+  return row ? { status: row.status as IdentityStatus, note: row.note } : null
+}
+
+const PHOTO_RE = /^data:image\/(jpeg|png|webp);base64,/
+const MAX_PHOTO = 3_000_000
+
+/** After a rejection, the athlete sends a new selfie from the app and it goes back to the admin's queue. */
+export async function resubmitIdentity(selfie: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const viewer = await getViewer()
+  if (!viewer || viewer.role !== 'deportista' || viewer.profile.kind !== 'deportista') return { ok: false, error: 'Solo deportistas.' }
+  if (viewer.profile.identityVerified) return { ok: false, error: 'Tu identidad ya está verificada.' }
+  if (typeof selfie !== 'string' || !PHOTO_RE.test(selfie) || selfie.length > MAX_PHOTO) return { ok: false, error: 'La selfie no es válida. Probá sacarla de nuevo.' }
+  const [row] = await db.select({ status: identityReviews.status }).from(identityReviews).where(eq(identityReviews.userId, viewer.id)).limit(1)
+  if (row?.status === 'pendiente') return { ok: false, error: 'Ya la estamos revisando.' }
+
+  const evidence = { claimed: false, official: [], photos: [], sources: [] }
+  await db
+    .insert(identityReviews)
+    .values({ userId: viewer.id, selfie, document: null, evidence })
+    .onConflictDoUpdate({ target: identityReviews.userId, set: { status: 'pendiente', selfie, document: null, evidence, aiCheck: null, note: null, reviewedAt: null, reviewedBy: null, createdAt: new Date() } })
+  const name = viewer.name
+  after(() => runIdentityCheck(viewer.id, name))
+  return { ok: true }
 }
