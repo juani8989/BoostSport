@@ -1,8 +1,9 @@
 'use client'
 
+import { RingsLoader } from '@/components/app/rings-loader'
 import { useState } from 'react'
 import useSWR from 'swr'
-import { CalendarDays, ClipboardList, Trophy, Globe, Heart, Loader2, MapPin, Megaphone, Search, ShoppingBag, Sparkles, Users } from 'lucide-react'
+import { CalendarDays, ClipboardList, Trophy, Globe, Heart, MapPin, Megaphone, Search, ShoppingBag, Sparkles, Users } from 'lucide-react'
 import type { RealOrg } from '@/app/actions/orgs'
 import { useNav } from '@/components/app/nav'
 import { PartyAvatar, Sheet } from '@/components/app/kit'
@@ -186,7 +187,7 @@ export function RealOrgSheetByKey({ orgKey, onClose }: { orgKey: string; onClose
   return (
     <Sheet title="Cargando" onClose={onClose}>
       <div className="flex justify-center py-10">
-        {isLoading ? <Loader2 className="size-6 animate-spin text-muted-foreground" aria-label="Cargando" /> : <p className="text-sm text-muted-foreground">No encontramos esta cuenta.</p>}
+        {isLoading ? <RingsLoader className="w-14" label="Cargando" /> : <p className="text-sm text-muted-foreground">No encontramos esta cuenta.</p>}
       </div>
     </Sheet>
   )

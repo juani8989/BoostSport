@@ -1,9 +1,10 @@
 'use client'
 
+import { RingsLoader } from '@/components/app/rings-loader'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import useSWR, { mutate as globalMutate } from 'swr'
-import { AtSign, BadgeCheck, Bookmark, Building2, Handshake, HandHeart, Heart, LayoutGrid, Loader2, MapPin, Medal, MessageCircle, Plus, Settings2, Share2, Target, Trash2, Trophy, TrendingUp, UserPlus, UserCheck, X } from 'lucide-react'
+import { AtSign, BadgeCheck, Building2, Handshake, HandHeart, Heart, LayoutGrid, Loader2, MapPin, Medal, MessageCircle, Plus, Settings2, Share2, Target, Trash2, Trophy, TrendingUp, UserPlus, UserCheck, X } from 'lucide-react'
 import { addSoarStory, getAthleteMentions, getAthleteProfile, updateMyAthleteProfile } from '@/app/actions/athlete'
 import { SoarAddRow, SoarCta, SoarSheet, SoarStoryCard, type SoarOrigin } from '@/components/profile/soar'
 import { toggleFollow, toggleReaction } from '@/app/actions/social'
@@ -60,7 +61,7 @@ export function AthleteProfileView({ profileKey, initialPost }: { profileKey: st
   if (isLoading) {
     return (
       <div className="flex h-full items-center justify-center">
-        <Loader2 className="size-6 animate-spin text-muted-foreground" aria-label="Cargando perfil" />
+        <RingsLoader className="w-14" label="Cargando perfil" />
       </div>
     )
   }
@@ -162,18 +163,7 @@ export function AthleteProfileView({ profileKey, initialPost }: { profileKey: st
         </div>
 
         {data.isMe ? (
-          <>
-            <CreateMenu onCompose={setComposing} onAddPress={() => setAddingPress(true)} onAddLogro={() => setAddingLogro(true)} />
-            <button
-              type="button"
-              onClick={() => nav.openSettings('guardados')}
-              aria-label="Guardados"
-              title="Guardados"
-              className="absolute right-4 top-16 z-20 flex size-10 items-center justify-center rounded-full bg-background/70 md:top-4 shadow-sm backdrop-blur transition-colors hover:bg-background"
-            >
-              <Bookmark className="size-[18px]" />
-            </button>
-          </>
+          <CreateMenu onCompose={setComposing} onAddPress={() => setAddingPress(true)} onAddLogro={() => setAddingLogro(true)} />
         ) : null}
 
         <MobileHeader

@@ -1,5 +1,6 @@
 'use client'
 
+import { RingsLoader } from '@/components/app/rings-loader'
 import { ArrowLeft, Check, ChevronRight, Loader2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -131,7 +132,7 @@ export function Empty({ icon: Icon, title, children }: { icon: LucideIcon; title
 export function Loading() {
   return (
     <div className="flex flex-1 items-center justify-center py-16">
-      <Loader2 className="size-6 animate-spin text-muted-foreground" aria-label="Cargando" />
+      <RingsLoader className="w-14" label="Cargando" />
     </div>
   )
 }

@@ -6,6 +6,9 @@ import { identityReviews, profiles, user } from '@/lib/db/schema'
 import { requireAdmin } from '@/lib/admin'
 import type { AiCheck } from '@/lib/identity-check'
 import type { AthleteProfile } from '@/lib/profile-types'
+import { sendEmail } from '@/lib/email'
+import { identityRejectedMessage } from '@/lib/emails/identity-rejected'
+import { siteUrl } from '@/lib/site-url'
 
 export type IdentityStatus = 'pendiente' | 'aprobada' | 'rechazada'
 
@@ -75,7 +78,7 @@ export async function countPendingIdentities(): Promise<number> {
  * Approve: the athlete gets the tilde azul. Reject: they keep using the app without it, and the
  * note says why. Either way the selfie and the ID photo are deleted: they were only for this check.
  */
-export async function decideIdentity(userId: string, approve: boolean, note = '', highPerformance = false): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function decideIdentity(userId: string, approve: boolean, note = '', highPerformance = false): Promise<{ ok: true; mailFailed?: boolean } | { ok: false; error: string }> {
   const admin = await requireAdmin()
   const [row] = await db.select({ status: identityReviews.status }).from(identityReviews).where(eq(identityReviews.userId, String(userId))).limit(1)
   if (!row) return { ok: false, error: 'No encontramos esa verificación.' }
@@ -96,5 +99,16 @@ export async function decideIdentity(userId: string, approve: boolean, note = ''
     .update(identityReviews)
     .set({ status: approve ? 'aprobada' : 'rechazada', note: note.trim().slice(0, 500) || null, selfie: null, document: null, reviewedAt: new Date(), reviewedBy: admin.id })
     .where(eq(identityReviews.userId, userId))
-  return { ok: true }
+  if (approve) return { ok: true }
+
+  // The admin's note goes to the athlete so they know what to fix. A failed mail doesn't undo the decision.
+  const [who] = await db.select({ email: user.email, name: user.name }).from(user).where(eq(user.id, userId)).limit(1)
+  if (!who) return { ok: true, mailFailed: true }
+  try {
+    await sendEmail({ to: who.email, ...identityRejectedMessage({ name: who.name, note: note.trim().slice(0, 500), appUrl: siteUrl() }) })
+    return { ok: true }
+  } catch (error) {
+    console.error('[identity] rejection mail failed', error)
+    return { ok: true, mailFailed: true }
+  }
 }

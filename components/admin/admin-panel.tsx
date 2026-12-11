@@ -28,9 +28,9 @@ const navItems: { id: AdminSection; label: string; icon: typeof Trophy }[] = [
   { id: 'sin-perfil', label: 'Sin perfil', icon: UserRoundX },
 ]
 
-export function AdminPanel({ admin }: { admin: { id: string; name: string; email: string } }) {
+export function AdminPanel({ admin, initialUserId }: { admin: { id: string; name: string; email: string }; initialUserId?: string }) {
   const [section, setSection] = useState<AdminSection>('resumen')
-  const [openUser, setOpenUser] = useState<{ id: string; tab?: 'perfil' | 'editar' } | null>(null)
+  const [openUser, setOpenUser] = useState<{ id: string; tab?: 'perfil' | 'editar' } | null>(initialUserId ? { id: initialUserId } : null)
   const [menuOpen, setMenuOpen] = useState(false)
   const { data: overview } = useSWR('admin:overview', () => load('getAdminOverview'))
   const { data: pendingIds } = useSWR('admin:identity-count', () => countPendingIdentities(), { refreshInterval: 60_000 })

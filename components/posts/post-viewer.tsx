@@ -1,5 +1,6 @@
 'use client'
 
+import { RingsLoader } from '@/components/app/rings-loader'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import useSWR, { mutate as globalMutate } from 'swr'
@@ -155,7 +156,7 @@ export function PostViewer({ profileKey, startId, onClose }: { profileKey: strin
 
       {isLoading ? (
         <div className="flex h-full items-center justify-center">
-          <Loader2 className="size-6 animate-spin text-muted-foreground" aria-label="Cargando publicaciones" />
+          <RingsLoader className="w-14" label="Cargando publicaciones" />
         </div>
       ) : null}
       {data && !data.length ? <p className="flex h-full items-center justify-center p-8 text-center text-sm text-muted-foreground">No hay publicaciones para mostrar.</p> : null}

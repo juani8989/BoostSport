@@ -1,5 +1,6 @@
 'use client'
 
+import { RingsLoader } from '@/components/app/rings-loader'
 import { useState } from 'react'
 import useSWR from 'swr'
 import { ChevronRight, Loader2, Search, UserRound } from 'lucide-react'
@@ -54,7 +55,7 @@ export function NewChatSheet({ onClose, onOpen }: { onClose: () => void; onOpen:
         ) : null}
 
         {isLoading ? (
-          <Loader2 className="mx-auto mt-6 size-6 animate-spin text-muted-foreground" aria-label="Cargando contactos" />
+          <RingsLoader className="mx-auto mt-6 w-14" label="Cargando contactos" />
         ) : !data?.length ? (
           <div className="flex flex-col items-center gap-2 py-6 text-center">
             <UserRound className="size-7 text-muted-foreground" />

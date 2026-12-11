@@ -1,5 +1,6 @@
 'use client'
 
+import { RingsLoader } from '@/components/app/rings-loader'
 import { forwardRef, memo, useCallback, useEffect, useRef, useState } from 'react'
 import useSWR, { mutate as globalMutate } from 'swr'
 import { Heart, Info, Loader2, MessageCircle, RotateCcw, Sparkles, X } from 'lucide-react'
@@ -170,7 +171,7 @@ export function MatchDeck() {
       <div className="relative min-h-0 flex-1">
         {isLoading ? (
           <div className="flex h-full items-center justify-center">
-            <Loader2 className="size-6 animate-spin text-muted-foreground" aria-label="Cargando perfiles" />
+            <RingsLoader className="w-14" label="Cargando perfiles" />
           </div>
         ) : !card ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-border text-center animate-in fade-in zoom-in-95 duration-300">

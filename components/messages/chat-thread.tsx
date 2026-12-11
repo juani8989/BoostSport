@@ -1,8 +1,9 @@
 'use client'
 
+import { RingsLoader } from '@/components/app/rings-loader'
 import { useEffect, useRef, useState } from 'react'
 import useSWR, { mutate as globalMutate } from 'swr'
-import { ArrowLeft, Check, FileSignature, Handshake, Loader2, Send, X } from 'lucide-react'
+import { ArrowLeft, Check, FileSignature, Handshake, Send, X } from 'lucide-react'
 import { getThread, respondOffer, sendMessage, sendOffer, type OfferMeta, type OfferType, type ThreadMessage } from '@/app/actions/match'
 import { useNav } from '@/components/app/nav'
 import { PartyAvatar, Sheet, isComposing } from '@/components/app/kit'
@@ -84,7 +85,7 @@ export function ChatThread({ matchId, focusMessageId, startOffer, onBack }: { ma
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4 md:px-8">
-        {isLoading ? <Loader2 className="mx-auto size-6 animate-spin text-muted-foreground" aria-label="Cargando conversación" /> : null}
+        {isLoading ? <RingsLoader className="mx-auto w-14" label="Cargando conversación" /> : null}
         {data === null ? <p className="text-center text-sm text-muted-foreground">No encontramos esta conversación.</p> : null}
         {data?.messages.map((m) => (
           <div key={m.id} id={`msg-${m.id}`} className={cn('-mx-2 flex flex-col rounded-2xl px-2 transition-colors duration-700', highlight === m.id && 'bg-olympic-yellow/25')}>
