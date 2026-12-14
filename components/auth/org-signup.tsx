@@ -5,6 +5,8 @@ import { AuthError, registerAccount, type PendingVerification, type Role } from 
 import { countries, roleConfig } from '@/lib/roles'
 import { Field, FormError, TextareaField, focusFirstError, validateCredentials } from '@/components/auth/field'
 import { CheckEmail } from '@/components/auth/check-email'
+import { idNumberError } from '@/lib/id-number-format'
+import { normalizeWebsite, websiteInputProps } from '@/lib/website'
 import { cn } from '@/lib/utils'
 
 export function OrgSignup({ role }: { role: Exclude<Role, 'deportista'> }) {
@@ -20,6 +22,7 @@ export function OrgSignup({ role }: { role: Exclude<Role, 'deportista'> }) {
     email: '',
     password: '',
     confirm: '',
+    idNumber: '',
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
@@ -40,7 +43,10 @@ export function OrgSignup({ role }: { role: Exclude<Role, 'deportista'> }) {
     if (!form.country.trim()) next.country = 'Elegí un país.'
     if (form.lookingFor.trim().length < 10) next.lookingFor = 'Contanos un poco más (mínimo 10 caracteres).'
     if (isEvent && !form.eventDate) next.eventDate = 'Elegí la fecha.'
-    if (form.website && !/^https?:\/\/\S+\.\S+/.test(form.website)) next.website = 'Debe empezar con https://'
+    const idError = idNumberError(form.idNumber)
+    if (idError) next.idNumber = idError
+    const website = normalizeWebsite(form.website)
+    if (website && !/^https?:\/\/[^\s.]+\.\S+/.test(website)) next.website = 'Revisá la dirección, por ejemplo https://www.tumarca.com'
     setErrors(next)
     setFormError(null)
     if (Object.keys(next).length) return focusFirstError(e.currentTarget as HTMLElement)
@@ -52,13 +58,14 @@ export function OrgSignup({ role }: { role: Exclude<Role, 'deportista'> }) {
         email: form.email,
         password: form.password,
         name: form.orgName,
+        idNumber: form.idNumber || undefined,
         profile: {
           kind: role,
           orgName: form.orgName.trim(),
           category: form.category.trim(),
           country: form.country.trim(),
           city: form.city.trim(),
-          website: form.website.trim(),
+          website: normalizeWebsite(form.website),
           lookingFor: form.lookingFor.trim(),
           eventDate: isEvent ? form.eventDate : undefined,
         },
@@ -89,7 +96,7 @@ export function OrgSignup({ role }: { role: Exclude<Role, 'deportista'> }) {
         {isEvent ? (
           <Field label="Fecha del evento" type="date" value={form.eventDate} onChange={set('eventDate')} error={errors.eventDate} />
         ) : (
-          <Field label="Sitio web" placeholder="https://" value={form.website} onChange={set('website')} error={errors.website} />
+          <Field label="Sitio web" {...websiteInputProps(form.website, (v) => { setForm((f) => ({ ...f, website: v })); setErrors(({ website: _, ...rest }) => rest) })} error={errors.website} />
         )}
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -114,6 +121,7 @@ export function OrgSignup({ role }: { role: Exclude<Role, 'deportista'> }) {
         <Field label="Contraseña" type="password" autoComplete="new-password" value={form.password} onChange={set('password')} error={errors.password} />
         <Field label="Repetir contraseña" type="password" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} error={errors.confirm} />
       </div>
+      <Field label="Tu número de documento (DNI, RUT, CPF…)" autoComplete="off" value={form.idNumber} onChange={set('idNumber')} error={errors.idNumber} hint="Opcional y privado: nadie lo ve. Si un día perdés la contraseña, te lo pedimos para confirmar que sos vos." />
       <FormError message={formError} />
       <button type="submit" disabled={pending} className={cn('rounded-full px-5 py-3 font-bold disabled:opacity-60', roleConfig[role].button)}>
         {pending ? 'Creando…' : 'Crear usuario'}

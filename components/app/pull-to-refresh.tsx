@@ -44,6 +44,8 @@ export function PullToRefresh({ target, className }: { target: React.RefObject<H
       if (el?.closest('[data-no-pull]') && t.clientY - root.getBoundingClientRect().top > TOP_EDGE) return
       const scroller = scrollerOf(el, root)
       if (scroller && scroller.scrollTop > 0) return
+      // Pages that scroll the whole window (the admin panel) only pull from the very top.
+      if (window.scrollY > 0) return
       start = { x: t.clientX, y: t.clientY, scroller }
     }
     const onMove = (e: TouchEvent) => {
@@ -51,7 +53,7 @@ export function PullToRefresh({ target, className }: { target: React.RefObject<H
       const t = e.touches[0]
       const dy = t.clientY - start.y
       // Sideways swipes (Match cards, carousels) are not pulls.
-      if (dy <= 0 || Math.abs(t.clientX - start.x) > dy || (start.scroller?.scrollTop ?? 0) > 0) {
+      if (dy <= 0 || Math.abs(t.clientX - start.x) > dy || (start.scroller?.scrollTop ?? 0) > 0 || window.scrollY > 0) {
         if (current) setPull((current = 0))
         if (dy <= 0 || Math.abs(t.clientX - start.x) > dy) start = null
         return

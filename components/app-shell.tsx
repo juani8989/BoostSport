@@ -1,5 +1,6 @@
 'use client'
 
+import { InstallHint } from '@/components/app/install-app'
 import { OpeningSplash } from '@/components/app/rings-loader'
 import { PullToRefresh } from '@/components/app/pull-to-refresh'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -224,6 +225,7 @@ export function AppShell({ viewer }: { viewer: Viewer }) {
           <BrandLine className="absolute inset-x-0 top-0 z-40" />
           <PullToRefresh target={screen} />
           <OpeningSplash root={screen} />
+          {viewer.account ? <InstallHint /> : null}
           <header className="pointer-events-none absolute inset-x-0 top-0.5 z-30 flex md:hidden items-center justify-between gap-2 bg-gradient-to-b from-background/90 to-transparent px-4 pb-6 pt-4">
             <RefreshLogo className="pointer-events-auto" />
             <div className="pointer-events-auto flex items-center gap-2">

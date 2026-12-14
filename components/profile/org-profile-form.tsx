@@ -9,6 +9,7 @@ import { Field, FormError, TextareaField } from '@/components/auth/field'
 import { cn } from '@/lib/utils'
 import { thumbOf } from '@/lib/image-variants'
 import { toIsoDate } from '@/lib/event-date'
+import { normalizeWebsite, websiteInputProps } from '@/lib/website'
 
 export function ImageInput({ label, value, onChange, round }: { label: string; value?: string; onChange: (v: string | undefined) => void; round?: boolean }) {
   const input = useRef<HTMLInputElement>(null)
@@ -78,7 +79,7 @@ export function OrgProfileForm({ initial, pending, error, onSubmit, formId, hide
       id={formId}
       onSubmit={(e) => {
         e.preventDefault()
-        onSubmit(p)
+        onSubmit({ ...p, website: normalizeWebsite(p.website ?? '') })
       }}
       noValidate
       className="flex flex-col gap-5"
@@ -87,7 +88,7 @@ export function OrgProfileForm({ initial, pending, error, onSubmit, formId, hide
       <Field label={isEvent ? 'Nombre del evento u organización' : 'Nombre de la empresa'} {...text('orgName')} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Rubro" {...text('category')} />
-        <Field label="Sitio web" placeholder="https://" {...text('website')} />
+        <Field label="Sitio web" {...websiteInputProps(p.website ?? '', (v) => set('website', v))} />
         <Field label="País" list="org-countries" {...text('country')} />
         <Field label="Ciudad" {...text('city')} />
       </div>

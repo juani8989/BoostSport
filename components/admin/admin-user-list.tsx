@@ -6,7 +6,7 @@ import { ArrowDownUp, BadgeCheck, Download, Eye, MailCheck, MailWarning, Pencil,
 import { adminChangeRole, adminCreateUser, adminDeleteUsers, getAdminUser, listAdminUsers, type AdminUserRow } from '@/app/actions/admin'
 import { ROLES, type Role } from '@/lib/profile-types'
 import { AdminField, AdminSelect, Avatar, Button, IconButton, Modal, RoleBadge, Toggle, formatDate, roleMeta, useAdminFeedback } from '@/components/admin/admin-ui'
-import type { AdminSection } from '@/components/admin/admin-panel'
+import type { CommunitySection } from '@/components/admin/admin-panel'
 import { ProfileProgress, ProfileReminderModal } from '@/components/admin/profile-reminder'
 import { cn } from '@/lib/utils'
 import { load } from '@/lib/load'
@@ -30,7 +30,7 @@ export function refreshAdminData() {
   return globalMutate((key) => typeof key === 'string' && key.startsWith('admin:'))
 }
 
-export function AdminUserList({ section, onOpenUser }: { section: Exclude<AdminSection, 'resumen' | 'verificaciones'>; onOpenUser: (id: string, tab?: 'perfil' | 'editar') => void }) {
+export function AdminUserList({ section, onOpenUser }: { section: Exclude<CommunitySection, 'resumen'>; onOpenUser: (id: string, tab?: 'perfil' | 'editar') => void }) {
   const { data, isLoading } = useSWR(`admin:users:${section}`, () => load('listAdminUsers', section))
   const { confirm, toast } = useAdminFeedback()
   const [query, setQuery] = useState('')

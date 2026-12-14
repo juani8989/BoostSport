@@ -55,6 +55,7 @@ export async function registerAccount(input: {
   name: string
   profile: AthleteProfile | OrgProfile
   identity?: IdentityInput
+  idNumber?: string
 }): Promise<PendingVerification> {
   const result = await registerUser(input)
   if (!result.ok) throw new AuthError(result.error)

@@ -35,12 +35,14 @@ import {
   Wallet,
   Wrench,
   X,
+  Smartphone,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { signOut } from '@/lib/auth-store'
 import { PartyAvatar } from '@/components/app/kit'
 import { useSettings } from '@/components/settings/use-settings'
-import { Row, Section } from '@/components/settings/ui'
+import { Page, Row, Section } from '@/components/settings/ui'
+import { InstallSteps } from '@/components/app/install-app'
 import type { PageId, PageProps } from '@/components/settings/types'
 import { AccountCenter, DeletePage, DownloadPage, PasswordPage, PersonalData, SessionsPage, VerificationPage } from '@/components/settings/pages/account'
 import { ActivityPage, ArchivePage, SavedPage } from '@/components/settings/pages/content'
@@ -118,6 +120,7 @@ const GROUPS: Group[] = [
   {
     title: 'Más información y soporte',
     items: [
+      { id: 'instalar', label: 'Instalar la app en tu celu', icon: Smartphone, keywords: 'instalar pantalla de inicio acceso directo icono app celular iphone android' },
       { id: 'ayuda', label: 'Ayuda', icon: HelpCircle, keywords: 'soporte preguntas contacto problema reportar' },
       { id: 'estado', label: 'Estado de la cuenta', icon: ShieldCheck, keywords: 'restricciones reportes' },
       { id: 'informacion', label: 'Información', icon: Info, keywords: 'términos privacidad normas versión' },
@@ -196,6 +199,14 @@ function renderPage(id: PageId, props: PageProps) {
       return <PaymentsPage {...props} />
     case 'facturacion':
       return <BillingPage {...props} />
+    case 'instalar':
+      return (
+        <Page title="Instalar la app" onBack={props.back}>
+          <div className="p-4">
+            <InstallSteps />
+          </div>
+        </Page>
+      )
     case 'ayuda':
       return <HelpPage {...props} />
     case 'estado':

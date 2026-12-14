@@ -175,3 +175,22 @@ export const identityReviews = pgTable('identity_reviews', {
   reviewedAt: timestamp('reviewedAt'),
   reviewedBy: text('reviewedBy'),
 })
+
+/**
+ * The account's ID number (DNI, RUT, CPF…), asked when resetting a forgotten password. Only a
+ * keyed hash and the last 3 characters are kept; the app never shows it to anyone.
+ */
+export const idNumbers = pgTable('id_numbers', {
+  userId: text('userId').primaryKey(),
+  hash: text('hash').notNull(),
+  last3: text('last3').notNull(),
+  updatedAt: timestamp('updatedAt').notNull().defaultNow(),
+})
+
+/** The admin's last decision on reported content; reports newer than it count as pending again. */
+export const reportResolutions = pgTable('report_resolutions', {
+  targetId: text('targetId').primaryKey(),
+  action: text('action').notNull(),
+  resolvedBy: text('resolvedBy').notNull(),
+  resolvedAt: timestamp('resolvedAt').notNull().defaultNow(),
+})

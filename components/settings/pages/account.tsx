@@ -2,11 +2,12 @@
 
 import { useState } from 'react'
 import useSWR from 'swr'
-import { BadgeCheck, Download, KeyRound, Laptop, Mail, MonitorSmartphone, ShieldCheck, Smartphone, Trash2, UserRound } from 'lucide-react'
+import { BadgeCheck, Download, IdCard, KeyRound, Laptop, Mail, MonitorSmartphone, ShieldCheck, Smartphone, Trash2, UserRound } from 'lucide-react'
 import { authClient } from '@/lib/auth-client'
 import { signOut } from '@/lib/auth-store'
 import { closeSession, deleteMyAccount, exportMyData, getMySessions } from '@/app/actions/settings'
 import { getMyIdentityReview, resubmitIdentity } from '@/app/actions/identity'
+import { getMyIdNumberHint, saveMyIdNumber } from '@/app/actions/password-reset'
 import { SelfieCapture } from '@/components/auth/selfie-capture'
 import { PartyAvatar } from '@/components/app/kit'
 import { useSettings } from '@/components/settings/use-settings'
@@ -138,7 +139,64 @@ export function PasswordPage({ back }: PageProps) {
           </PrimaryButton>
         </div>
       </form>
+      <IdNumberSection />
     </Page>
+  )
+}
+
+/** The ID number asked when recovering a forgotten password. */
+function IdNumberSection() {
+  const { data: hint, mutate, isLoading } = useSWR('my-id-number', () => getMyIdNumberHint())
+  const [editing, setEditing] = useState(false)
+  const [value, setValue] = useState('')
+  const [password, setPassword] = useState('')
+  const [pending, setPending] = useState(false)
+  const [status, setStatus] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault()
+    setPending(true)
+    const res = await saveMyIdNumber({ idNumber: value, password })
+    setPending(false)
+    if (!res.ok) return setStatus({ tone: 'error', text: res.error })
+    await mutate(res.hint, { revalidate: false })
+    setValue('')
+    setPassword('')
+    setEditing(false)
+    setStatus({ tone: 'ok', text: 'Guardamos tu documento. Si perdés la contraseña, te lo vamos a pedir.' })
+  }
+
+  return (
+    <Section title="Recuperar tu cuenta" hint="Es privado: nadie lo ve, ni en tu perfil ni el equipo de BoostSport. Guardamos el número cifrado.">
+      {isLoading ? null : !editing ? (
+        <Row
+          icon={IdCard}
+          label="Número de documento"
+          hint={hint ? `Registrado · termina en ${hint}` : 'Sumalo para recuperar tu cuenta si perdés la contraseña'}
+          trailing={
+            <button type="button" onClick={() => { setEditing(true); setStatus(null) }} className="rounded-lg bg-secondary px-3 py-1.5 text-xs font-semibold">
+              {hint ? 'Cambiar' : 'Agregar'}
+            </button>
+          }
+        />
+      ) : (
+        <form onSubmit={save} className="flex flex-col">
+          <Field label="Número de documento (DNI, RUT, CPF…)">
+            <input autoComplete="off" value={value} onChange={(e) => setValue(e.target.value)} className={inputClass} />
+          </Field>
+          {hint ? (
+            <Field label="Tu contraseña actual" hint="Para cambiar el documento necesitamos confirmar que sos vos.">
+              <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
+            </Field>
+          ) : null}
+          <div className="flex gap-2 px-4 pt-2">
+            <button type="button" onClick={() => setEditing(false)} className="flex-1 rounded-xl bg-secondary px-4 py-3 text-sm font-semibold">Cancelar</button>
+            <PrimaryButton type="submit" pending={pending} disabled={!value.trim()} className="flex-1">Guardar</PrimaryButton>
+          </div>
+        </form>
+      )}
+      {status ? <Notice tone={status.tone}>{status.text}</Notice> : null}
+    </Section>
   )
 }
 

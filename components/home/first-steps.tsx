@@ -63,8 +63,9 @@ export function FirstSteps({ account, stepsDone, onGo, onHide }: { account: Acco
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 380, damping: 30 }}
         className={cn(
-          'absolute left-1/2 top-40 z-20 -translate-x-1/2 overflow-hidden md:fixed md:bottom-20 md:left-auto md:right-6 md:top-auto md:translate-x-0 border border-border bg-card/95 shadow-2xl backdrop-blur',
-          open ? 'w-[min(20rem,calc(100%-2rem))] rounded-3xl' : 'rounded-full',
+          // On phones it sits in the top bar, next to the logo, instead of floating over the feed.
+          'absolute left-16 top-3.5 z-40 overflow-hidden md:fixed md:bottom-20 md:left-auto md:right-6 md:top-auto md:z-20 border border-border bg-card/95 shadow-2xl backdrop-blur',
+          open ? 'w-[min(20rem,calc(100vw-5rem))] rounded-3xl' : 'rounded-full',
         )}
       >
         <motion.button
@@ -72,9 +73,9 @@ export function FirstSteps({ account, stepsDone, onGo, onHide }: { account: Acco
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
-          className="flex w-full items-center gap-2.5 py-2 pl-2.5 pr-3.5 text-left"
+          className="flex w-full items-center gap-2 py-1.5 pl-1.5 pr-3 text-left md:gap-2.5 md:py-2 md:pl-2.5 md:pr-3.5"
         >
-          <svg viewBox="0 0 24 24" className="size-7 shrink-0 -rotate-90" aria-hidden>
+          <svg viewBox="0 0 24 24" className="size-6 shrink-0 -rotate-90 md:size-7" aria-hidden>
             <circle cx="12" cy="12" r="9" fill="none" strokeWidth="3" className="stroke-secondary" />
             <motion.circle
               cx="12"
@@ -89,7 +90,7 @@ export function FirstSteps({ account, stepsDone, onGo, onHide }: { account: Acco
               animate={{ strokeDashoffset: ring * (1 - done / tasks.length) }}
             />
           </svg>
-          <span className="flex-1 text-sm font-bold">
+          <span className="flex-1 text-xs font-bold md:text-sm">
             Primeros pasos <span className="font-semibold text-muted-foreground">{done}/{tasks.length}</span>
           </span>
           <ChevronDown className={cn('size-4 transition-transform', open && 'rotate-180')} />

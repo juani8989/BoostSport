@@ -5,6 +5,7 @@ import { ArrowLeft, BadgeCheck, Camera, Check, ExternalLink, IdCard, Loader2, Se
 import { AuthError, registerAccount, type AthleteProfile, type PendingVerification } from '@/lib/auth-store'
 import { countries, disciplines } from '@/lib/roles'
 import { Field, FormError, validateCredentials } from '@/components/auth/field'
+import { idNumberError } from '@/lib/id-number-format'
 import { SelfieCapture } from '@/components/auth/selfie-capture'
 import { AthleteProfileForm } from '@/components/auth/athlete-profile-form'
 import { CheckEmail } from '@/components/auth/check-email'
@@ -54,7 +55,7 @@ const isFreePhoto = (url?: string) => !!url && /^https:\/\/(upload|thumb)\.wikim
 
 export function AthleteSignup() {
   const [step, setStep] = useState<Step>('datos')
-  const [form, setForm] = useState({ firstName: '', lastName: '', country: '', discipline: '', email: '', password: '', confirm: '' })
+  const [form, setForm] = useState({ firstName: '', lastName: '', country: '', discipline: '', email: '', password: '', confirm: '', idNumber: '' })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
   const [research, setResearch] = useState<Research | null>(null)
@@ -138,6 +139,8 @@ export function AthleteSignup() {
   function submitCuenta(e: React.FormEvent) {
     e.preventDefault()
     const next = validateCredentials(form.email, form.password, form.confirm)
+    const idError = idNumberError(form.idNumber)
+    if (idError) next.idNumber = idError
     setErrors(next)
     if (!Object.keys(next).length) setStep('identidad')
   }
@@ -164,6 +167,7 @@ export function AthleteSignup() {
         password: form.password,
         name: `${profile.firstName} ${profile.lastName}`,
         profile,
+        idNumber: form.idNumber || undefined,
         identity: {
           selfie,
           document: document ?? undefined,
@@ -289,6 +293,7 @@ export function AthleteSignup() {
             <Field label="Contraseña" type="password" autoComplete="new-password" value={form.password} onChange={set('password')} error={errors.password} />
             <Field label="Repetir contraseña" type="password" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} error={errors.confirm} />
           </div>
+          <Field label="Número de documento (DNI, RUT, CPF…)" inputMode="text" autoComplete="off" value={form.idNumber} onChange={set('idNumber')} error={errors.idNumber} hint="Opcional y privado: nadie lo ve. Si un día perdés la contraseña, te lo pedimos para confirmar que sos vos." />
           <button type="submit" className="rounded-full bg-olympic-blue px-5 py-3 font-bold text-olympic-white">
             Seguir
           </button>

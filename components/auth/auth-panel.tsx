@@ -9,6 +9,7 @@ import { Field, FormError, validateCredentials } from '@/components/auth/field'
 import { OrgSignup } from '@/components/auth/org-signup'
 import { AthleteSignup } from '@/components/auth/athlete-signup'
 import { CheckEmail } from '@/components/auth/check-email'
+import { ForgotPassword } from '@/components/auth/password-reset'
 import { cn } from '@/lib/utils'
 
 type Entry = Role | 'admin'
@@ -30,6 +31,7 @@ function SignInForm({ role }: { role: Entry }) {
   const [formError, setFormError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const [verification, setVerification] = useState<PendingVerification | null>(null)
+  const [forgot, setForgot] = useState(false)
 
   // A field's error goes away as soon as the person edits that field.
   const edit = (key: 'email' | 'password', setValue: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -57,6 +59,8 @@ function SignInForm({ role }: { role: Entry }) {
     }
   }
 
+  if (forgot) return <ForgotPassword initialEmail={email} accent={configOf(role).button} onBack={() => setForgot(false)} />
+
   if (verification) {
     return <CheckEmail pending={verification} accent={configOf(role).button} onBack={() => setVerification(null)} />
   }
@@ -65,6 +69,9 @@ function SignInForm({ role }: { role: Entry }) {
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       <Field label="Email" type="email" autoComplete="email" value={email} onChange={edit('email', setEmail)} error={errors.email} />
       <Field label="Contraseña" type="password" autoComplete="current-password" value={password} onChange={edit('password', setPassword)} error={errors.password} />
+      <button type="button" onClick={() => setForgot(true)} className="-mt-2 w-fit text-sm font-semibold text-olympic-white/70 underline underline-offset-4 hover:text-olympic-white">
+        ¿Te olvidaste la contraseña?
+      </button>
       <FormError message={formError} />
       <button type="submit" disabled={pending} className={cn('rounded-full px-5 py-3 font-bold transition-opacity disabled:opacity-60', configOf(role).button)}>
         {pending ? 'Ingresando…' : 'Ingresar'}

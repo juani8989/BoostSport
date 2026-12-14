@@ -8,6 +8,7 @@ import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { identityReviews, profiles, user } from '@/lib/db/schema'
 import { runIdentityCheck } from '@/lib/identity-check'
+import { idNumberError, saveIdNumber } from '@/lib/id-number'
 import { devVerificationLink, takeEmailFailure } from '@/lib/email'
 import { ROLES, type AthleteProfile, type OrgProfile, type Role } from '@/lib/profile-types'
 
@@ -44,6 +45,8 @@ export async function registerUser(input: {
   name: string
   profile: AthleteProfile | OrgProfile
   identity?: IdentityInput
+  /** Optional ID number (DNI, RUT, CPF…), asked again if they ever forget the password. */
+  idNumber?: string
 }): Promise<RegisterResult> {
   const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : ''
   const name = typeof input.name === 'string' ? input.name.trim() : ''
@@ -65,6 +68,8 @@ export async function registerUser(input: {
       return { ok: false, error: 'La foto del documento no es válida. Probá con otra.' }
     }
   }
+  const idError = idNumberError(input.idNumber)
+  if (idError) return { ok: false, error: idError }
   if (JSON.stringify(profile).length > MAX_PROFILE_BYTES) {
     return { ok: false, error: 'El perfil es demasiado grande. Probá con una foto más liviana.' }
   }
@@ -87,6 +92,7 @@ export async function registerUser(input: {
     return { ok: false, error: 'No pudimos crear el usuario. Revisá los datos o probá de nuevo.' }
   }
 
+  if (input.idNumber && typeof input.idNumber === 'string') await saveIdNumber(userId, input.idNumber)
   await db.insert(profiles).values({ userId, role, data: profile }).onConflictDoNothing({ target: profiles.userId })
   if (role === 'deportista' && identity) {
     const officialHost = /^https:\/\/(www\.)?(olympics\.com|olympedia\.org|worldathletics\.org)\//
