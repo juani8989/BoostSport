@@ -1,7 +1,9 @@
 import { betterAuth } from 'better-auth'
+import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { pool } from '@/lib/db'
 import { sendEmail } from '@/lib/email'
 import { verifyEmailMessage } from '@/lib/emails/verify-email'
+import { resetPasswordMessage } from '@/lib/emails/reset-password'
 
 export const auth = betterAuth({
   database: pool,
@@ -16,6 +18,20 @@ export const auth = betterAuth({
     enabled: true,
     // New accounts can't sign in until they confirm their email.
     requireEmailVerification: true,
+    resetPasswordTokenExpiresIn: 60 * 60,
+    // Whoever had the old password loses every open session.
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      const message = resetPasswordMessage({ name: user.name, url })
+      await sendEmail({ to: user.email, ...message }, url).catch((error) => console.error('[auth] reset mail failed', error))
+    },
+  },
+  hooks: {
+    // Resetting goes through resetPasswordWithIdNumber (app/actions/password-reset.ts), which
+    // asks for the ID number first; the public endpoint would skip that check.
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === '/reset-password' && ctx.request) throw new APIError('FORBIDDEN', { message: 'Usá el link del mail para cambiar la contraseña.' })
+    }),
   },
   emailVerification: {
     sendOnSignUp: true,

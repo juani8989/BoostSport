@@ -31,6 +31,7 @@ export type PageId =
   | 'facturacion'
   | 'verificacion'
   | 'ayuda'
+  | 'instalar'
   | 'estado'
   | 'informacion'
 

@@ -5,7 +5,8 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'BoostSport',
     short_name: 'BoostSport',
     start_url: '/',
-    display: 'browser',
+    // Opens from the home screen without the browser bar, like an installed app.
+    display: 'standalone',
     background_color: '#0a0a0a',
     theme_color: '#0a0a0a',
     icons: [

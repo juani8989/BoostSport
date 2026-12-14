@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import useSWR, { preload } from 'swr'
-import { ArrowRight, BadgeCheck, Building2, Eye, Handshake, LayoutDashboard, LogOut, Menu, MessageCircle, MessagesSquare, Newspaper, ShieldAlert, Trophy, UserRound, UserRoundX, Users, X } from 'lucide-react'
+import { ArrowRight, BarChart3, Building2, Ellipsis, Eye, Handshake, LogOut, Menu, MessageCircle, MessagesSquare, Newspaper, ShieldAlert, ShieldCheck, Sun, Trophy, UserRound, UserRoundX, Users, X } from 'lucide-react'
 import { adminTestEmail, getAdminOverview, listAdminUsers } from '@/app/actions/admin'
 import { signOut } from '@/lib/auth-store'
 import type { Role } from '@/lib/profile-types'
@@ -11,29 +11,58 @@ import { AdminFeedbackProvider, Avatar, Button, RoleBadge, Section, formatDate, 
 import { AdminUserList, prefetchAdminUser } from '@/components/admin/admin-user-list'
 import { AdminUserDetail } from '@/components/admin/admin-user-detail'
 import { IdentityReviews } from '@/components/admin/identity-reviews'
+import { CommunityInsights, MetricsView, MoreView, ReportsList, TodayView, type AdminTab } from '@/components/admin/admin-insights'
 import { countPendingIdentities } from '@/app/actions/identity'
 import { cn } from '@/lib/utils'
 import { load } from '@/lib/load'
+import { PullToRefresh } from '@/components/app/pull-to-refresh'
 
-export type AdminSection = 'resumen' | 'verificaciones' | Role | 'sin-perfil'
+export type CommunitySection = 'resumen' | Role | 'sin-perfil'
+type ReviewSection = 'selfies' | 'denuncias'
 
 const roleIcon: Record<Role, typeof Trophy> = { deportista: Trophy, empresa: Building2, evento: Users }
 
-const navItems: { id: AdminSection; label: string; icon: typeof Trophy }[] = [
-  { id: 'resumen', label: 'Resumen', icon: LayoutDashboard },
-  { id: 'verificaciones', label: 'Verificaciones', icon: BadgeCheck },
-  { id: 'deportista', label: 'Deportistas', icon: Trophy },
-  { id: 'empresa', label: 'Sponsors', icon: Building2 },
-  { id: 'evento', label: 'Instituciones', icon: Users },
-  { id: 'sin-perfil', label: 'Sin perfil', icon: UserRoundX },
+const navItems: { id: AdminTab; label: string; icon: typeof Trophy }[] = [
+  { id: 'hoy', label: 'Hoy', icon: Sun },
+  { id: 'comunidad', label: 'Comunidad', icon: Users },
+  { id: 'revisar', label: 'Revisar', icon: ShieldCheck },
+  { id: 'metricas', label: 'Métricas', icon: BarChart3 },
+  { id: 'mas', label: 'Más', icon: Ellipsis },
 ]
 
+const communityChips: { id: CommunitySection; label: string }[] = [
+  { id: 'resumen', label: 'Resumen' },
+  { id: 'deportista', label: 'Deportistas' },
+  { id: 'empresa', label: 'Sponsors' },
+  { id: 'evento', label: 'Instituciones' },
+  { id: 'sin-perfil', label: 'Sin perfil' },
+]
+
+function greeting(name: string) {
+  const h = new Date().getHours()
+  const first = name.trim().split(/\s+/)[0]
+  return `${h < 13 ? 'Buen día' : h < 20 ? 'Buenas tardes' : 'Buenas noches'}${first ? `, ${first}` : ''}`
+}
+
+function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={active} className={cn('flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors', active ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-muted-foreground hover:text-foreground')}>
+      {children}
+    </button>
+  )
+}
+
 export function AdminPanel({ admin, initialUserId }: { admin: { id: string; name: string; email: string }; initialUserId?: string }) {
-  const [section, setSection] = useState<AdminSection>('resumen')
+  const [section, setSection] = useState<AdminTab>('hoy')
+  const [community, setCommunity] = useState<CommunitySection>('resumen')
+  const [review, setReview] = useState<ReviewSection>('selfies')
   const [openUser, setOpenUser] = useState<{ id: string; tab?: 'perfil' | 'editar' } | null>(initialUserId ? { id: initialUserId } : null)
   const [menuOpen, setMenuOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
   const { data: overview } = useSWR('admin:overview', () => load('getAdminOverview'))
   const { data: pendingIds } = useSWR('admin:identity-count', () => countPendingIdentities(), { refreshInterval: 60_000 })
+  const { data: reportList } = useSWR('admin:reports', () => load('getAdminReports'), { refreshInterval: 120_000 })
+  const toReview = (pendingIds ?? 0) + (reportList?.length ?? 0)
 
   useEffect(() => {
     // Load every category list in the background so opening one is instant.
@@ -43,18 +72,26 @@ export function AdminPanel({ admin, initialUserId }: { admin: { id: string; name
     return () => clearTimeout(id)
   }, [])
 
-  const go = (next: AdminSection) => {
+  const go = (next: AdminTab, sub?: string) => {
     setSection(next)
+    if (next === 'revisar' && (sub === 'selfies' || sub === 'denuncias')) setReview(sub)
     setMenuOpen(false)
+    window.scrollTo({ top: 0 })
+  }
+  const openCommunity = (sub: CommunitySection) => {
+    setCommunity(sub)
+    go('comunidad')
   }
 
-  const countFor = (id: AdminSection) =>
-    id === 'verificaciones' ? pendingIds : !overview ? undefined : id === 'resumen' ? undefined : id === 'sin-perfil' ? overview.withoutProfile : overview.counts[id]
+  const countFor = (id: AdminTab) => (id === 'revisar' && toReview ? toReview : undefined)
+  const communityCount = (id: CommunitySection) => (!overview || id === 'resumen' ? undefined : id === 'sin-perfil' ? overview.withoutProfile : overview.counts[id])
+  const openProfile = (id: string) => setOpenUser({ id, tab: 'perfil' })
 
   return (
     <AdminFeedbackProvider>
-      <div className="min-h-dvh bg-background text-foreground">
+      <div ref={root} className="min-h-dvh bg-background text-foreground">
         <BrandLine className="fixed inset-x-0 top-0 z-40" />
+        <PullToRefresh target={root} className="fixed" />
 
         <aside
           className={cn(
@@ -84,9 +121,9 @@ export function AdminPanel({ admin, initialUserId }: { admin: { id: string; name
                     active ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
                   )}
                 >
-                  <Icon className={cn('size-4', id === 'verificaciones' ? 'text-olympic-blue' : id !== 'resumen' && id !== 'sin-perfil' && roleMeta[id].text)} />
+                  <Icon className="size-4" />
                   <span className="flex-1 text-left">{label}</span>
-                  {n !== undefined ? <span className="rounded-full bg-background px-2 py-0.5 text-xs tabular-nums">{n}</span> : null}
+                  {n !== undefined ? <span className="rounded-full bg-olympic-red px-2 py-0.5 text-xs font-bold tabular-nums text-white">{n}</span> : null}
                 </button>
               )
             })}
@@ -114,23 +151,68 @@ export function AdminPanel({ admin, initialUserId }: { admin: { id: string; name
               <Menu className="size-4" />
             </button>
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Panel de administración</p>
-              <h1 className="truncate font-display text-2xl font-semibold">{navItems.find((n) => n.id === section)?.label}</h1>
+              <p suppressHydrationWarning className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                {section === 'hoy' ? new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()) : 'Panel de administración'}
+              </p>
+              <h1 suppressHydrationWarning className="truncate font-display text-2xl font-semibold">{section === 'hoy' ? greeting(admin.name) : navItems.find((n) => n.id === section)?.label}</h1>
             </div>
-            <TestEmailButton />
             <span className="hidden rounded-full bg-olympic-red/15 px-3 py-1 text-xs font-bold text-olympic-red sm:inline">Acceso total</span>
           </header>
 
-          <main className="px-4 py-6 sm:px-8">
-            {section === 'resumen' ? (
-              <Overview onOpenSection={go} onOpenUser={(id) => setOpenUser({ id, tab: 'perfil' })} />
-            ) : section === 'verificaciones' ? (
-              <IdentityReviews />
+          <main className="px-4 pb-28 pt-6 sm:px-8 lg:pb-10">
+            {section === 'hoy' ? (
+              <TodayView onGo={go} />
+            ) : section === 'comunidad' ? (
+              <div className="flex flex-col gap-5">
+                <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+                  {communityChips.map((c) => (
+                    <Chip key={c.id} active={community === c.id} onClick={() => setCommunity(c.id)}>
+                      {c.label}
+                      {communityCount(c.id) !== undefined ? <span className="tabular-nums opacity-70">{communityCount(c.id)}</span> : null}
+                    </Chip>
+                  ))}
+                </div>
+                {community === 'resumen' ? (
+                  <>
+                    <CommunityInsights onOpenUser={openProfile} />
+                    <Overview onOpenSection={openCommunity} onOpenUser={openProfile} />
+                  </>
+                ) : (
+                  <AdminUserList key={community} section={community} onOpenUser={(id, tab) => setOpenUser({ id, tab })} />
+                )}
+              </div>
+            ) : section === 'revisar' ? (
+              <div className="flex flex-col gap-5">
+                <div className="flex gap-2">
+                  <Chip active={review === 'selfies'} onClick={() => setReview('selfies')}>
+                    Selfies {pendingIds ? <span className="tabular-nums opacity-70">{pendingIds}</span> : null}
+                  </Chip>
+                  <Chip active={review === 'denuncias'} onClick={() => setReview('denuncias')}>
+                    Denuncias {reportList?.length ? <span className="tabular-nums opacity-70">{reportList.length}</span> : null}
+                  </Chip>
+                </div>
+                {review === 'selfies' ? <IdentityReviews /> : <ReportsList />}
+              </div>
+            ) : section === 'metricas' ? (
+              <MetricsView />
             ) : (
-              <AdminUserList key={section} section={section} onOpenUser={(id, tab) => setOpenUser({ id, tab })} />
+              <MoreView onOpenUser={openProfile} testEmail={<TestEmailButton />} />
             )}
           </main>
         </div>
+
+        <nav aria-label="Secciones del panel" className="fixed inset-x-0 bottom-0 z-20 flex border-t border-border bg-background/90 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:hidden">
+          {navItems.map(({ id, label, icon: Icon }) => {
+            const n = countFor(id)
+            return (
+              <button key={id} type="button" onClick={() => go(id)} aria-current={section === id ? 'page' : undefined} className={cn('relative flex flex-1 flex-col items-center gap-1 text-[11px] font-semibold', section === id ? 'text-foreground' : 'text-muted-foreground')}>
+                <Icon className="size-5" />
+                {label}
+                {n ? <span className="absolute -top-1 left-1/2 ml-2 min-w-4 rounded-full bg-olympic-red px-1 text-center text-[10px] font-bold leading-4 text-white">{n}</span> : null}
+              </button>
+            )
+          })}
+        </nav>
 
         {openUser ? <AdminUserDetail userId={openUser.id} initialTab={openUser.tab} selfId={admin.id} onClose={() => setOpenUser(null)} /> : null}
       </div>
@@ -171,7 +253,7 @@ function TestEmailButton() {
   )
 }
 
-function Overview({ onOpenSection, onOpenUser }: { onOpenSection: (s: AdminSection) => void; onOpenUser: (id: string) => void }) {
+function Overview({ onOpenSection, onOpenUser }: { onOpenSection: (s: CommunitySection) => void; onOpenUser: (id: string) => void }) {
   const { data, isLoading } = useSWR('admin:overview', () => load('getAdminOverview'))
 
   if (isLoading || !data) {

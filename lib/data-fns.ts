@@ -8,6 +8,7 @@ import { getAthleteMentions, getAthleteProfile, getFollowList } from '@/app/acti
 import { getProfilePosts, getReactors } from '@/app/actions/posts'
 import { getKnownPeople, getMyActivity, getMyDeals, getMyPosts, getMySessions, getMySettings, getMyStats, getPeople, getSaveFolders, getSaved } from '@/app/actions/settings'
 import { getAdminOverview, getAdminUser, listAdminUsers } from '@/app/actions/admin'
+import { getAdminCommunity, getAdminMetrics, getAdminReports, getAdminSeals, getAdminToday, getAnnounceAudience } from '@/app/actions/admin-insights'
 import { getMyNotifications } from '@/app/actions/notifications'
 import { getSearchExplore, searchEverything } from '@/app/actions/search'
 import { getVitrinaFeed } from '@/app/actions/vitrina'
@@ -20,6 +21,12 @@ import { getEventAthletes } from '@/app/actions/event-athletes'
  * plain requests run in parallel. Writes stay as server actions.
  */
 export const dataFns = {
+  getAdminCommunity,
+  getAdminMetrics,
+  getAdminReports,
+  getAdminSeals,
+  getAdminToday,
+  getAnnounceAudience,
   getAdminOverview,
   getAdminUser,
   getAthleteMentions,
